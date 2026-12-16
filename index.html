@@ -289,9 +289,232 @@
 
     <script>
         // ==========================================
+        // SEGÉDFÜGGVÉNYEK DINAMIKUS GENERÁLÁSHOZ
+        // ==========================================
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // Válaszopciók megkeverése úgy, hogy a helyes indexek pontosan kövessék őket
+        function randomizeOptions(questionObj) {
+            if (!questionObj.options || !questionObj.correct) return questionObj;
+            const indexed = questionObj.options.map((text, idx) => ({
+                text,
+                isCorrect: questionObj.correct.includes(idx)
+            }));
+            const shuffled = shuffleArray(indexed);
+            return {
+                ...questionObj,
+                options: shuffled.map(x => x.text),
+                correct: shuffled.map((x, idx) => x.isCorrect ? idx : -1).filter(idx => idx !== -1)
+            };
+        }
+
+        // Dinamikus SJF (35. feladat) generátor
+        function buildDynamicSJF() {
+            const names = ['A', 'B', 'C', 'D', 'E', 'F'];
+            const cpuTimes = shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 6);
+            const arrTimes = shuffleArray([18, 21, 24, 26, 28, 31, 34, 37, 40]).slice(0, 6);
+
+            const procs = names.map((name, i) => ({
+                name,
+                arrival: arrTimes[i],
+                cpu: cpuTimes[i]
+            }));
+
+            // Valós nem-megszakításos SJF szimuláció (mindig a már megérkezettek közül a legrövidebb CPU-idejű fut)
+            let remaining = [...procs];
+            let currentTime = Math.min(...procs.map(p => p.arrival));
+            const executionOrder = [];
+
+            while (remaining.length > 0) {
+                let available = remaining.filter(p => p.arrival <= currentTime);
+                if (available.length === 0) {
+                    currentTime = Math.min(...remaining.map(p => p.arrival));
+                    available = remaining.filter(p => p.arrival <= currentTime);
+                }
+                available.sort((a, b) => a.cpu - b.cpu || a.arrival - b.arrival);
+                const chosen = available[0];
+                executionOrder.push(chosen);
+                currentTime += chosen.cpu;
+                remaining = remaining.filter(p => p.name !== chosen.name);
+            }
+
+            const rowsHtml = procs.map(p => `
+                <tr>
+                    <td class="px-4 py-2 font-bold">${p.name} processz</td>
+                    <td class="px-4 py-2">${p.arrival}</td>
+                    <td class="px-4 py-2">${p.cpu}</td>
+                </tr>
+            `).join('');
+
+            const orderCode = executionOrder.map(p => p.name).join(' → ');
+
+            return {
+                type: 'order',
+                points: 2,
+                title: '35. feladat (Dinamikus): Állítsd elő a processzek kiszolgálási sorrendjét nem megszakításos Shortest Job First (SJF) ütemezéssel!',
+                visual: `
+                    <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-xs uppercase">
+                                <tr>
+                                    <th class="px-4 py-2.5">Processz</th>
+                                    <th class="px-4 py-2.5">Érkezési idő</th>
+                                    <th class="px-4 py-2.5">Várható CPU idő</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 dark:divide-slate-700 font-mono text-xs sm:text-sm">
+                                ${rowsHtml}
+                            </tbody>
+                        </table>
+                    </div>
+                `,
+                items: executionOrder.map(p => `${p.name} processz (CPU: ${p.cpu}, Érk: ${p.arrival})`),
+                explanation: `Nem megszakításos SJF ütemezésnél az első beérkező (${executionOrder[0].name}, t=${executionOrder[0].arrival}) után mindig a már várakozók közül a legrövidebb CPU-idejű folyamat kapja meg a processzort. Helyes sorrend: ${orderCode}.`
+            };
+        }
+
+        // Dinamikus UNIX prioritás táblázat (36. feladat) generátor
+        function buildDynamicUnixTable() {
+            const const1 = randInt(2, 4);
+            const const2 = randInt(3, 5);
+            const const3 = randInt(6, 10);
+            const PUSER = 60;
+            const p_nice = randInt(14, 28);
+            const niceTerm = Math.floor(p_nice / const3);
+
+            // 3 processz induló p_cpu értéke (elég nagy, hogy 3 kvantumon át érdekes maradjon)
+            const startCpu = [
+                randInt(32, 55),
+                randInt(14, 29),
+                randInt(9, 22)
+            ];
+
+            const calcStep = (cpu) => {
+                const usrpri = PUSER + Math.floor(cpu / const2) + niceTerm;
+                return { cpu, usrpri };
+            };
+
+            const q1 = startCpu.map(c => calcStep(c));
+            const q2 = q1.map(prev => calcStep(Math.floor(prev.cpu / const1)));
+            const q3 = q2.map(prev => calcStep(Math.floor(prev.cpu / const1)));
+
+            return {
+                type: 'unix_table',
+                points: 4,
+                title: '36. feladat (Dinamikus): Töltsd ki a UNIX prioritás-számítási táblázat hiányzó (2. kvantum) értékeit!',
+                unixData: { const1, const2, const3, PUSER, p_nice, niceTerm, q1, q2, q3 },
+                visual: `
+                    <div class="bg-slate-100 dark:bg-slate-800 p-4 rounded-xl font-mono text-xs sm:text-sm space-y-1 border border-slate-200 dark:border-slate-700">
+                        <div>• <strong>p_cpu</strong> = floor(p_cpu / const1)</div>
+                        <div>• <strong>p_usrpri</strong> = PUSER + floor(p_cpu / const2) + floor(p_nice / const3)</div>
+                        <div>• Konstansok: <span class="text-indigo-600 dark:text-indigo-400 font-bold">const1 = ${const1}, const2 = ${const2}, const3 = ${const3}, PUSER = ${PUSER}, p_nice = ${p_nice}</span></div>
+                        <div class="text-xs text-slate-500 dark:text-slate-400 pt-1">Megjegyzés: Minden osztásnál az alsó egészrészt (lefelé kerekítést) kell használni!</div>
+                    </div>
+                `,
+                explanation: `Minden sorban először elosztjuk az előző p_cpu értéket const1-gyel (${const1}-vel, alsó egészrész), majd kiszámoljuk az új p_usrpri-t: ${PUSER} + floor(új_p_cpu / ${const2}) + floor(${p_nice} / ${const3}), ahol floor(${p_nice} / ${const3}) = ${niceTerm}.`
+            };
+        }
+
+        // Dinamikus Bash / Shell feladatok generátora
+        function buildDynamicBashQuestions() {
+            // 1) Pozícionális paraméterek ($0, $*, $#)
+            const scripts = ['Run.sh', 'teszt.sh', 'mentes.sh', 'feldolgoz.sh'];
+            const wordPool = ['alma', 'körte', 'szilva', 'barack', 'dió', 'málna', 'eper'];
+            const scriptName = scripts[randInt(0, scripts.length - 1)];
+            const argCount = randInt(2, 4);
+            const args = shuffleArray(wordPool).slice(0, argCount);
+            const askCount = Math.random() > 0.5;
+
+            const q3 = askCount ? {
+                type: 'single',
+                points: 2,
+                title: `3. feladat (Dinamikus): A következő parancs kiadása esetén mi lesz a $0 és a $# értéke?\n  ${scriptName} ${args.join(' ')}`,
+                options: [
+                    `${scriptName}, ${argCount}`,
+                    `${args[0]}, ${argCount + 1}`,
+                    `${scriptName}, ${args.join(' ')}`,
+                    `${scriptName}, ${argCount + 1}`,
+                    `${args[0]}, ${argCount}`
+                ],
+                correct: [0],
+                explanation: `$0 mindig a futtatott szkript neve (${scriptName}), míg a $# az átadott argumentumok darabszámát adja meg ($0 nélkül), ami itt ${argCount}.`
+            } : {
+                type: 'single',
+                points: 2,
+                title: `3. feladat (Dinamikus): A következő parancs kiadása esetén mi lesz a $0 és a $* értéke?\n  ${scriptName} ${args.join(' ')}`,
+                options: [
+                    `${scriptName}, ${args.join(' ')}`,
+                    `${args[0]}, ${argCount}`,
+                    `${scriptName}, ${scriptName} ${args.join(' ')}`,
+                    `${scriptName}, ${argCount}`,
+                    `${args[0]}, ${args.join(' ')}`
+                ],
+                correct: [0],
+                explanation: `$0 mindig magának a futtatott szkriptnek a neve (${scriptName}), míg a $* az összes átadott pozícionális paramétert tartalmazza: ${args.join(' ')}.`
+            };
+
+            // 2) grep -c reguláris kifejezéssel
+            const testWords = [
+                { word: 'alma', regex: '^[b]*a[a-z]*a$', match: '1' },
+                { word: 'banan', regex: '^[a]*b[a-z]*n$', match: '1' },
+                { word: 'korte', regex: '^[x]*k[a-z]*a$', match: '0' },
+                { word: 'szilva', regex: '^[0-9]*s[a-z]+a$', match: '1' },
+                { word: 'barack', regex: '^[0-9]+b[a-z]*k$', match: '0' }
+            ];
+            const pickedGrep = testWords[randInt(0, testWords.length - 1)];
+            const q7 = {
+                type: 'single',
+                points: 2,
+                title: `7. feladat (Dinamikus): Mit ír ki a szabványos kimenetre a következő utasítás?\n  echo ${pickedGrep.word} | grep -c '${pickedGrep.regex}'`,
+                options: [
+                    `Kiírja az "${pickedGrep.match}" stringet a kimenetre`,
+                    `Kiírja a "${pickedGrep.match === '1' ? '0' : '1'}" stringet a kimenetre`,
+                    `Kiírja a "${pickedGrep.word}" stringet a kimenetre`,
+                    `Semmit sem ír ki a kimenetre`
+                ],
+                correct: [0],
+                explanation: `A grep -c kapcsoló az illeszkedő sorok számát adja vissza (0 vagy 1). A "${pickedGrep.word}" szó ${pickedGrep.match === '1' ? 'illeszkedik' : 'nem illeszkedik'} a '${pickedGrep.regex}' mintára, így a kimenet "${pickedGrep.match}".`
+            };
+
+            // 3) test parancs
+            const ops = [
+                { flag: '-gt', text: 'nagyobb, mint a' },
+                { flag: '-lt', text: 'kisebb, mint a' },
+                { flag: '-eq', text: 'egyenlő a' }
+            ];
+            const op = ops[randInt(0, ops.length - 1)];
+            const q8 = {
+                type: 'single',
+                points: 2,
+                title: `8. feladat (Dinamikus): Mit csinál a következő utasítás?\n  test $1 ${op.flag} $2`,
+                options: [
+                    `0 visszatérési értéket generál, ha az 1. pozícionális paraméter ${op.text} 2. pozícionális paraméter`,
+                    `1-et ír a szabványos kimenetre, ha az 1. pozícionális paraméter ${op.text} 2. pozícionális paraméter`,
+                    `0-t ír a szabványos kimenetre, ha az 1. pozícionális paraméter ${op.text} 2. pozícionális paraméter`,
+                    `1 visszatérési értéket generál, ha az 1. pozícionális paraméter ${op.text} 2. pozícionális paraméter`
+                ],
+                correct: [0],
+                explanation: `A test parancs nem ír a képernyőre, csak a kilépési kódját ($?) állítja be: igaz feltétel (${op.flag}: ${op.text}) esetén 0-ra, hamis esetén 1-re.`
+            };
+
+            return { q3, q7, q8 };
+        }
+
+        // ==========================================
         // ADATBÁZIS: VIZSGA MODULOK ÉS KÉRDÉSEK
         // ==========================================
-        const decks = [
+        const baseDecks = [
             {
                 id: 'diagrams',
                 title: '📐 Vizsgarajzok & Állapotgráfok',
@@ -320,11 +543,8 @@
                                     <circle cx="280" cy="175" r="34" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
                                     <text x="280" y="180" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">Ready</text>
 
-                                    <!-- Fut -> Blokkolt -->
                                     <line x1="155" y1="72" x2="103" y2="144" stroke="#64748b" stroke-width="2" marker-end="url(#m1)"/>
-                                    <!-- Blokkolt -> Ready -->
                                     <line x1="114" y1="175" x2="242" y2="175" stroke="#64748b" stroke-width="2" marker-end="url(#m1)"/>
-                                    <!-- Fut <-> Ready -->
                                     <line x1="208" y1="68" x2="263" y2="142" stroke="#e11d48" stroke-width="2.5" marker-end="url(#m1)"/>
                                     <line x1="248" y1="152" x2="193" y2="78" stroke="#e11d48" stroke-width="2.5" marker-end="url(#m1)"/>
                                     <circle cx="230" cy="110" r="32" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="5,3"/>
@@ -338,7 +558,7 @@
                             'Kizárólag a Fut → Blokkolt átmenet'
                         ],
                         correct: [0],
-                        explanation: 'CPU-lázas (CPU-bound) időszakban a folyamat intenzív számításokat végez, és nem hajt végre I/O műveletet. Emiatt soha nem lép a Blokkolt állapotba, hanem kizárólag a Fut és a Ready állapotok között ingázik (amikor lejár az időszelete, visszakerül Ready-be, majd újra megkapja a CPU-t).'
+                        explanation: 'CPU-lázas (CPU-bound) időszakban a folyamat intenzív számításokat végez, és nem hajt végre I/O műveletet. Emiatt soha nem lép a Blokkolt állapotba, hanem kizárólag a Fut és a Ready állapotok között ingázik.'
                     },
                     {
                         type: 'single',
@@ -388,7 +608,7 @@
                             'Suspend → Running (felirat: Dispatch)'
                         ],
                         correct: [0, 1, 2],
-                        explanation: 'A 6 állapotú modellben csak egyetlen Suspend állapot van, amelybe a Blocked állapotból jutunk (Suspend átmenet), és ahonnan az Activate visz vissza a Ready állapotba. A Ready → Suspend átmenet csak a 7 állapotú (Two Suspend State) modellben jelenik meg (Ready/Suspend állapotba)!'
+                        explanation: 'A 6 állapotú modellben csak egyetlen Suspend állapot van, amelybe a Blocked állapotból jutunk (Suspend átmenet), és ahonnan az Activate visz vissza a Ready állapotba.'
                     },
                     {
                         type: 'single',
@@ -401,7 +621,7 @@
                             'A 7 állapotú modellben a New állapotból közvetlenül a Suspend állapotba lép a folyamat'
                         ],
                         correct: [0],
-                        explanation: 'A 7 állapotú modell 7 állapota: New, Ready, Running, Blocked, Exit, valamint a két felfüggesztett állapot: Ready/Suspend és Blocked/Suspend. Ha egy Blocked/Suspend folyamat eseménye bekövetkezik, még a háttértáron maradva átkerül Ready/Suspend-be.'
+                        explanation: 'A 7 állapotú modell 7 állapota: New, Ready, Running, Blocked, Exit, valamint a két felfüggesztett állapot: Ready/Suspend és Blocked/Suspend.'
                     },
                     {
                         type: 'single',
@@ -434,8 +654,8 @@
             {
                 id: 'mcq_exam',
                 title: '✅ Vizsga Feleletválasztós (1–16. feladatok)',
-                subtitle: 'A 2026.01.09-es feladatsor összes feleletválasztós kérdése, szigorú „minden vagy semmi” pontozással.',
-                badge: '32 pont',
+                subtitle: 'Minden indításkor újragenerált Bash/parancs kérdések és megkevert válaszlehetőségek szigorú pontozással.',
+                badge: '32 pont • Dinamikus',
                 color: 'from-blue-600 to-cyan-600',
                 questions: [
                     {
@@ -450,7 +670,7 @@
                             'Felhasználó mód'
                         ],
                         correct: [1, 4],
-                        explanation: 'A modern processzorok hardveres védelmi szintjei a privilegizált Kernel mód (felügyelői mód) és a korlátozott Felhasználó mód (User mode). A többi csak zavaró opció.'
+                        explanation: 'A modern processzorok hardveres védelmi szintjei a privilegizált Kernel mód (felügyelői mód) és a korlátozott Felhasználó mód (User mode).'
                     },
                     {
                         type: 'single',
@@ -466,20 +686,7 @@
                         correct: [0],
                         explanation: 'A 3. generációt (1965–80) az integrált áramkörök (IC-k), a multiprogramozás, a memóriapartícionálás, valamint a magas szintű nyelvek (PL/1, C, LISP, Prolog) jellemezték.'
                     },
-                    {
-                        type: 'single',
-                        points: 2,
-                        title: '3. A következő parancs kiadása esetén mi lesz a $0 és a $* értéke?  Run.sh alma körte szilva',
-                        options: [
-                            'Run.sh, alma körte szilva',
-                            'alma, 4',
-                            'Run.sh, Run.sh alma körte szilva',
-                            'Run.sh, 3',
-                            'alma, alma körte szilva'
-                        ],
-                        correct: [0],
-                        explanation: '$0 mindig magának a futtatott szkriptnek a neve (Run.sh), míg a $* az összes átadott pozícionális paramétert tartalmazza ($0 nélkül): alma körte szilva.'
-                    },
+                    'DYNAMIC_Q3',
                     {
                         type: 'single',
                         points: 2,
@@ -491,7 +698,7 @@
                             'Ha a valt nem definiált, vagy 0 sztring, akkor felveszi a szo-t. Ezután a valt kifejtődik.'
                         ],
                         correct: [1],
-                        explanation: 'A ${valt:-szo} helyettesítés visszaadja a valt értékét, ha az létezik és nem üres; ellenkező esetben a szo alapértelmezett értéket adja vissza (de nem írja bele a valt változóba – arra a := szolgál).'
+                        explanation: 'A ${valt:-szo} helyettesítés visszaadja a valt értékét, ha az létezik és nem üres; ellenkező esetben a szo alapértelmezett értéket adja vissza.'
                     },
                     {
                         type: 'single',
@@ -503,7 +710,7 @@
                             'A visszatérési értéket a programvezérlésben használhatjuk, a normális visszatérési érték a 0.'
                         ],
                         correct: [2],
-                        explanation: 'UNIX/Linux rendszerekben a 0 visszatérési érték jelenti a hibátlan futást (igaz feltétel a shell vezérlési szerkezeteiben), míg bármely 1..255 közötti érték valamilyen hibát jelez.'
+                        explanation: 'UNIX/Linux rendszerekben a 0 visszatérési érték jelenti a hibátlan futást, míg bármely 1..255 közötti érték valamilyen hibát jelez.'
                     },
                     {
                         type: 'single',
@@ -519,32 +726,8 @@
                         correct: [4],
                         explanation: 'A [0-9]+ legalább egy számjegyet jelent, a klm$ pedig azt, hogy a sor végén pontosan a klm sztring áll.'
                     },
-                    {
-                        type: 'single',
-                        points: 2,
-                        title: '7. Mit csinál a következő utasítás?  echo alma | grep -c \'^[b]*a[a-z]*a$\'',
-                        options: [
-                            'Kiírja az "1" stringet a kimenetre',
-                            'Kiírja az "alma" stringet a kimenetre',
-                            'Semmit sem ír ki a kimenetre',
-                            'Kiírja a "0" stringet a kimenetre'
-                        ],
-                        correct: [0],
-                        explanation: 'A minta illeszkedik az "alma" szóra: 0 vagy több b betűvel kezdődik (^[b]*), utána van egy "a", majd kisbetűk ([a-z]* = "lm"), és "a"-ra végződik (a$). A grep -c az illeszkedő sorok számát írja ki, ami 1.'
-                    },
-                    {
-                        type: 'single',
-                        points: 2,
-                        title: '8. Mit csinál a következő utasítás?  test $1 -gt $2',
-                        options: [
-                            '1-et ír a szabványos kimenetre, ha az 1. pozícionális paraméter nagyobb, mint a 2.',
-                            '0 visszatérési értéket generál, ha az 1. pozícionális paraméter nagyobb, mint a 2. pozícionális paraméter',
-                            '0-t ír a szabványos kimenetre, ha az 1. pozícionális paraméter nagyobb, mint a 2.',
-                            '1 visszatérési értéket generál, ha az 1. pozícionális paraméter nagyobb, mint a 2.'
-                        ],
-                        correct: [1],
-                        explanation: 'A test parancs nem ír semmit a szabványos kimenetre, csak a visszatérési értékét ($?) állítja be: igaz feltétel ($1 > $2) esetén 0-ra, hamis esetén 1-re.'
-                    },
+                    'DYNAMIC_Q7',
+                    'DYNAMIC_Q8',
                     {
                         type: 'single',
                         points: 2,
@@ -556,7 +739,7 @@
                             'PCB kilapozható, Process Image nem kilapozható'
                         ],
                         correct: [1],
-                        explanation: 'A Process Control Block (PCB) a kernel memóriájában marad, hogy az OS akkor is tudja követni a folyamat állapotát és helyét a lemezen, amikor a Process Image (kód, adat, verem) ki van lapozva.'
+                        explanation: 'A Process Control Block (PCB) a kernel memóriájában marad, míg a Process Image (kód, adat, verem) kilapozható.'
                     },
                     {
                         type: 'single',
@@ -568,7 +751,7 @@
                             'Nincs különbség, ugyanazt értjük rajta'
                         ],
                         correct: [1],
-                        explanation: 'Az egy processzen belüli szálak osztoznak a memóriaterületen (kód, globális adatok, megnyitott fájlok), csak saját veremmel és regiszterállapottal rendelkeznek; a processzek viszont elszigetelt memóriaterületen futnak.'
+                        explanation: 'Az egy processzen belüli szálak osztoznak a memóriaterületen, a processzek viszont teljesen külön kontextussal rendelkeznek.'
                     },
                     {
                         type: 'single',
@@ -580,7 +763,7 @@
                             'Gyors, nagy információt átvivő, indirekt, többirányú, zéró pufferelt medence'
                         ],
                         correct: [2],
-                        explanation: 'Az osztott memória a leggyorsabb IPC mechanizmus, nagy adatmennyiség átvitelére alkalmas, indirekt (memóriaterületen keresztül), többirányú, zéró pufferelt medence.'
+                        explanation: 'Az osztott memória a leggyorsabb IPC mechanizmus, nagy adatmennyiség átvitelére alkalmas, indirekt, többirányú, zéró pufferelt medence.'
                     },
                     {
                         type: 'single',
@@ -594,7 +777,7 @@
                             'Beavatkozó ütemezés, amikor a folyamatoktól akkor is elveszik a CPU-t, ha nem akar lemondani róla'
                         ],
                         correct: [0],
-                        explanation: 'Kooperatív (nem megszakításos) többfeladatos működésnél a futó folyamat mindaddig birtokolja a CPU-t, amíg önként át nem adja a vezérlést vagy I/O-ra nem vár.'
+                        explanation: 'Kooperatív többfeladatos működésnél a futó folyamat mindaddig birtokolja a CPU-t, amíg önként le nem mond róla.'
                     },
                     {
                         type: 'single',
@@ -606,7 +789,7 @@
                             'Szimmetrikus esetén mind a küldő, mind a fogadó fél blokkol, ha bármelyik nem blokkol, akkor aszimmetrikus.'
                         ],
                         correct: [0],
-                        explanation: 'A szinkronizáció szempontjából akkor szimmetrikus a kommunikáció, ha mindkét fél azonos viselkedésű (mindkettő blokkoló, vagy mindkettő nem blokkoló).'
+                        explanation: 'Szinkronizáció szempontjából akkor szimmetrikus a kommunikáció, ha mindkét fél azonos blokkolási tulajdonságú.'
                     },
                     {
                         type: 'single',
@@ -618,7 +801,7 @@
                             'Olyan eszköz, amely gondoskodik kölcsönös kizárásról, azaz hogy csak egy processz tartózkodjon a védett programterületen'
                         ],
                         correct: [2],
-                        explanation: 'A mutex (Mutual Exclusion) egy bináris zár, amely garantálja, hogy a kritikus szekcióban egy időben legfeljebb egy szál/processz tartózkodjon.'
+                        explanation: 'A mutex (Mutual Exclusion) egy bináris zár, amely garantálja a kölcsönös kizárást.'
                     },
                     {
                         type: 'single',
@@ -630,7 +813,7 @@
                             'Hogy engedjük, hogy egyszerre több erőforrást is lefoglaljanak a folyamatok és feltételezzük, hogy elengedik őket'
                         ],
                         correct: [2],
-                        explanation: 'A „fogd és várj” (hold and wait) stratégia tipikus hibája, amikor a folyamatok részlegesen foglalnak le erőforrásokat és továbbiakra várnak anélkül, hogy a meglévőket elengednék.'
+                        explanation: 'A „fogd és várj” (hold and wait) stratégia tipikus hibája, amikor egyszerre több erőforrást foglalnak le a folyamatok.'
                     },
                     {
                         type: 'multi',
@@ -642,72 +825,25 @@
                             'Coffman-algoritmus'
                         ],
                         correct: [0, 1],
-                        explanation: 'A megoldókulcs szerint mind a Dijkstra-algoritmus, mind a Bankár-algoritmus jó válasz (a Coffman-feltételek a holtpont fennállásának 4 feltételét írják le, nem pedig feloldó algoritmust).'
+                        explanation: 'A megoldókulcs szerint mind a Dijkstra-algoritmus, mind a Bankár-algoritmus jó válasz.'
                     }
                 ]
             },
             {
                 id: 'calc_lab',
                 title: '🧮 Számítási Labor (SJF & UNIX Prioritás)',
-                subtitle: 'Interaktív gyakorló a 35. (Shortest Job First ütemezés) és 36. (UNIX p_usrpri / p_cpu táblázat) feladatokhoz.',
-                badge: '6 pont • Interaktív',
+                subtitle: 'Minden alkalommal új számokkal generált SJF ütemezés (35. feladat) és UNIX prioritás táblázat (36. feladat)!',
+                badge: '6 pont • Mindig új számok',
                 color: 'from-emerald-600 to-teal-600',
                 questions: [
-                    {
-                        type: 'order',
-                        points: 2,
-                        title: '35. feladat: Állítsd elő a processzek kiszolgálási sorrendjét nem megszakításos Shortest Job First (SJF) ütemezéssel!',
-                        visual: `
-                            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                                <table class="w-full text-sm text-left">
-                                    <thead class="bg-slate-100 dark:bg-slate-800 text-xs uppercase">
-                                        <tr>
-                                            <th class="px-4 py-2.5">Processz</th>
-                                            <th class="px-4 py-2.5">Érkezési idő</th>
-                                            <th class="px-4 py-2.5">Várható CPU idő</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700 font-mono text-xs sm:text-sm">
-                                        <tr><td class="px-4 py-2 font-bold">A processz</td><td class="px-4 py-2">39</td><td class="px-4 py-2">5</td></tr>
-                                        <tr><td class="px-4 py-2 font-bold">B processz</td><td class="px-4 py-2">31</td><td class="px-4 py-2">9</td></tr>
-                                        <tr><td class="px-4 py-2 font-bold">C processz</td><td class="px-4 py-2">28</td><td class="px-4 py-2">1</td></tr>
-                                        <tr><td class="px-4 py-2 font-bold">D processz</td><td class="px-4 py-2">26</td><td class="px-4 py-2">7</td></tr>
-                                        <tr><td class="px-4 py-2 font-bold">E processz</td><td class="px-4 py-2">35</td><td class="px-4 py-2">6</td></tr>
-                                        <tr><td class="px-4 py-2 font-bold">F processz</td><td class="px-4 py-2">27</td><td class="px-4 py-2">2</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        `,
-                        items: [
-                            'C processz (CPU: 1)',
-                            'F processz (CPU: 2)',
-                            'A processz (CPU: 5)',
-                            'E processz (CPU: 6)',
-                            'D processz (CPU: 7)',
-                            'B processz (CPU: 9)'
-                        ],
-                        explanation: 'A megoldókulcs szerinti kiszolgálási sorrend (a várható CPU-idők növekvő sorrendjében): C (1) → F (2) → A (5) → E (6) → D (7) → B (9), azaz CFAEDB.'
-                    },
-                    {
-                        type: 'unix_table',
-                        points: 4,
-                        title: '36. feladat: Töltsd ki a UNIX prioritás-számítási táblázat hiányzó értékeit!',
-                        visual: `
-                            <div class="bg-slate-100 dark:bg-slate-800 p-4 rounded-xl font-mono text-xs sm:text-sm space-y-1 border border-slate-200 dark:border-slate-700">
-                                <div>• <strong>p_cpu</strong> = floor(p_cpu / const1)</div>
-                                <div>• <strong>p_usrpri</strong> = PUSER + floor(p_cpu / const2) + floor(p_nice / const3)</div>
-                                <div>• Konstansok: <span class="text-indigo-600 dark:text-indigo-400 font-bold">const1 = 3, const2 = 4, const3 = 8, PUSER = 60, p_nice = 22</span></div>
-                                <div class="text-xs text-slate-500 dark:text-slate-400 pt-1">Megjegyzés: Minden osztásnál az alsó egészrészt (lefelé kerekítést) kell használni!</div>
-                            </div>
-                        `,
-                        explanation: 'Minden sorban először elosztjuk az előző p_cpu értéket const1-gyel (3-mal, alsó egészrész), majd kiszámoljuk az új p_usrpri-t: 60 + floor(új_p_cpu / 4) + floor(22 / 8), ahol floor(22 / 8) = 2.'
-                    }
+                    'DYNAMIC_SJF',
+                    'DYNAMIC_UNIX'
                 ]
             },
             {
                 id: 'bash_theory',
                 title: '💻 Bash & Rendszerelmélet (17–34. feladatok)',
-                subtitle: 'Kifejtős és hibakereső feladatok vizsgaszerű kérdésekké alakítva (Bash ciklus hibái, grep, C free, Kritikus Szekció).',
+                subtitle: 'Kifejtős és hibakereső feladatok vizsgaszerű kérdésekké alakítva, minden indításkor kevert opciókkal.',
                 badge: 'Elmélet + Kód',
                 color: 'from-amber-500 to-orange-600',
                 questions: [
@@ -722,7 +858,7 @@
                             'A „done” helyett „fi” kulcsszóval kell lezárni a for ciklust'
                         ],
                         correct: [0, 1, 2],
-                        explanation: 'A helyes BASH ciklus: for i in `ls`; do i=`cut -f1 -d\'_\'`; done. A 3 hiba: \'ls\' → `ls`, then → do, $i= → i=.'
+                        explanation: 'A helyes BASH ciklus: for i in `ls`; do i=`cut -f1 -d\'_\'`; done.'
                     },
                     {
                         type: 'single',
@@ -735,7 +871,7 @@
                             '2-t minden esetben'
                         ],
                         correct: [1],
-                        explanation: 'A grep visszatérési értékei: 0 = van legalább egy találat; 1 = nincs találat; 2 = hiba történt (pl. nem létezik a fájl).'
+                        explanation: 'A grep visszatérési értékei: 0 = van találat; 1 = nincs találat; 2 = hiba történt (pl. nincs meg a fájl).'
                     },
                     {
                         type: 'single',
@@ -748,7 +884,7 @@
                             'dealloc()'
                         ],
                         correct: [1],
-                        explanation: 'C nyelven a malloc() / calloc() / realloc() által lefoglalt dinamikus memóriát a free() függvénnyel szabadítjuk fel.'
+                        explanation: 'C nyelven a dinamikus memóriát a free() függvénnyel szabadítjuk fel.'
                     },
                     {
                         type: 'multi',
@@ -762,7 +898,7 @@
                             'A kritikus szekcióban mindig ki kell kapcsolni a hardveres megszakításokat'
                         ],
                         correct: [0, 1, 2, 3],
-                        explanation: 'A Dijkstra által megfogalmazott 4 feltétel: 1. Kölcsönös kizárás, 2. Sebesség- és számbeli függetlenség, 3. Haladás (külső processz nem blokkolhat), 4. Korlátozott várakozás.'
+                        explanation: 'A Dijkstra által megfogalmazott 4 feltétel: 1. Kölcsönös kizárás, 2. Sebesség- és számbeli függetlenség, 3. Haladás, 4. Korlátozott várakozás.'
                     },
                     {
                         type: 'multi',
@@ -775,7 +911,7 @@
                             '$? : Az aktuális processz azonosítóját (PID)'
                         ],
                         correct: [0, 1, 2],
-                        explanation: '$? az utolsó parancs kilépési kódja, $TERM a terminál emuláció típusa (pl. xterm-256color), $PATH pedig a kettősponttal elválasztott könyvtárlista, ahol a shell a parancsokat keresi (a PID-et a $$ tartalmazza).'
+                        explanation: '$? az utolsó parancs kilépési kódja, $TERM a terminál típusa, $PATH a keresési útvonallista.'
                     },
                     {
                         type: 'single',
@@ -788,7 +924,7 @@
                             'A futó folyamatok prioritási táblázatát tartalmazza'
                         ],
                         correct: [1],
-                        explanation: 'Az /etc/fstab (File Systems Table) rögzíti a partíciók, csatolási pontok (mount point), fájlrendszertípusok és opciók listáját, így induláskor automatikusan vagy rövid mount paranccsal felcsatolhatók.'
+                        explanation: 'Az /etc/fstab rögzíti a partíciók, csatolási pontok, fájlrendszertípusok és opciók listáját.'
                     }
                 ]
             }
@@ -798,6 +934,7 @@
         // ÁLLAPOTVÁLTOZÓK
         // ==========================================
         let currentDeck = null;
+        let activeQuestions = [];
         let currentQuestionIndex = 0;
         let totalScore = 0;
         let maxPossibleScore = 0;
@@ -806,11 +943,24 @@
         let currentOrderItems = [];
         let isAnswered = false;
 
+        // Modul kérdéseinek friss, dinamikus összeállítása minden indításkor
+        function buildFreshQuestionsForDeck(deck) {
+            const bashDyn = buildDynamicBashQuestions();
+            const resolved = deck.questions.map(q => {
+                if (q === 'DYNAMIC_SJF') return buildDynamicSJF();
+                if (q === 'DYNAMIC_UNIX') return buildDynamicUnixTable();
+                if (q === 'DYNAMIC_Q3') return randomizeOptions(bashDyn.q3);
+                if (q === 'DYNAMIC_Q7') return randomizeOptions(bashDyn.q7);
+                if (q === 'DYNAMIC_Q8') return randomizeOptions(bashDyn.q8);
+                return randomizeOptions(q);
+            });
+            return shuffleArray(resolved);
+        }
+
         // ==========================================
         // INICIALIZÁLÁS ÉS TÉMA
         // ==========================================
         function initApp() {
-            // Rendszertéma figyelése
             if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
                 document.documentElement.classList.add('dark');
                 updateThemeIcon();
@@ -844,8 +994,15 @@
             const grid = document.getElementById('deck-grid');
             if (!grid) return;
 
-            grid.innerHTML = decks.map(deck => {
-                const totalPts = deck.questions.reduce((acc, q) => acc + q.points, 0);
+            grid.innerHTML = baseDecks.map(deck => {
+                // Becsült pontszám megjelenítése
+                const totalPts = deck.questions.reduce((acc, q) => {
+                    if (typeof q === 'string') {
+                        if (q === 'DYNAMIC_UNIX') return acc + 4;
+                        return acc + 2;
+                    }
+                    return acc + q.points;
+                }, 0);
                 return `
                     <div onclick="startDeck('${deck.id}')" class="group cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm hover:shadow-md border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 transition-all flex flex-col justify-between">
                         <div>
@@ -865,7 +1022,7 @@
                             </p>
                         </div>
                         <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm font-bold text-indigo-600 dark:text-indigo-400">
-                            <span>Gyakorlás indítása</span>
+                            <span>Új generált sor indítása</span>
                             <span class="group-hover:translate-x-1 transition-transform">→</span>
                         </div>
                     </div>
@@ -883,12 +1040,13 @@
         // KVÍZ INDÍTÁSA ÉS KÉRDÉS MEGJELENÍTÉSE
         // ==========================================
         function startDeck(deckId) {
-            currentDeck = decks.find(d => d.id === deckId);
+            currentDeck = baseDecks.find(d => d.id === deckId);
             if (!currentDeck) return;
 
+            activeQuestions = buildFreshQuestionsForDeck(currentDeck);
             currentQuestionIndex = 0;
             totalScore = 0;
-            maxPossibleScore = currentDeck.questions.reduce((sum, q) => sum + q.points, 0);
+            maxPossibleScore = activeQuestions.reduce((sum, q) => sum + q.points, 0);
             userAnswersHistory = [];
 
             document.getElementById('home-view').classList.add('hidden');
@@ -907,8 +1065,8 @@
             isAnswered = false;
             selectedOptions.clear();
 
-            const q = currentDeck.questions[currentQuestionIndex];
-            const totalQ = currentDeck.questions.length;
+            const q = activeQuestions[currentQuestionIndex];
+            const totalQ = activeQuestions.length;
 
             // Állapotsáv frissítése
             document.getElementById('quiz-progress-text').textContent = `${currentQuestionIndex + 1} / ${totalQ}`;
@@ -924,6 +1082,7 @@
             };
             document.getElementById('q-type-badge').textContent = typeMap[q.type] || 'Feladat';
             document.getElementById('q-points-badge').textContent = `${q.points} pont`;
+            document.getElementById('q-title').style.whiteSpace = 'pre-line';
             document.getElementById('q-title').textContent = q.title;
 
             // Vizuális elem (SVG vagy táblázat)
@@ -965,10 +1124,10 @@
                 });
             } else if (q.type === 'order') {
                 // Véletlenszerű keverés induláskor
-                currentOrderItems = [...q.items].sort(() => Math.random() - 0.5);
+                currentOrderItems = shuffleArray(q.items);
                 renderOrderList();
             } else if (q.type === 'unix_table') {
-                renderUnixTableInput(optionsContainer);
+                renderUnixTableInput(optionsContainer, q.unixData);
             }
         }
 
@@ -986,7 +1145,7 @@
                 }
             }
 
-            const q = currentDeck.questions[currentQuestionIndex];
+            const q = activeQuestions[currentQuestionIndex];
             q.options.forEach((_, i) => {
                 const btn = document.getElementById(`opt-btn-${i}`);
                 const ind = document.getElementById(`opt-ind-${i}`);
@@ -1036,8 +1195,9 @@
             renderOrderList();
         }
 
-        // UNIX prioritás táblázat (36. feladat pontos számítása)
-        function renderUnixTableInput(container) {
+        // UNIX prioritás táblázat (dinamikus értékekkel)
+        function renderUnixTableInput(container, uData) {
+            const { q1, q3 } = uData;
             container.innerHTML = `
                 <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                     <table class="w-full text-xs sm:text-sm text-center font-mono">
@@ -1060,12 +1220,12 @@
                         <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
                             <tr class="bg-slate-50/70 dark:bg-slate-800/30">
                                 <td class="p-2.5 font-bold border-r border-slate-200 dark:border-slate-700">1</td>
-                                <td class="p-2">72</td>
-                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">41</td>
-                                <td class="p-2">65</td>
-                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">12</td>
-                                <td class="p-2">64</td>
-                                <td class="p-2">10</td>
+                                <td class="p-2">${q1[0].usrpri}</td>
+                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">${q1[0].cpu}</td>
+                                <td class="p-2">${q1[1].usrpri}</td>
+                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">${q1[1].cpu}</td>
+                                <td class="p-2">${q1[2].usrpri}</td>
+                                <td class="p-2">${q1[2].cpu}</td>
                             </tr>
                             <tr>
                                 <td class="p-2.5 font-bold border-r border-slate-200 dark:border-slate-700">2</td>
@@ -1078,12 +1238,12 @@
                             </tr>
                             <tr class="bg-slate-50/70 dark:bg-slate-800/30">
                                 <td class="p-2.5 font-bold border-r border-slate-200 dark:border-slate-700">3</td>
-                                <td class="p-2">63</td>
-                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">4</td>
-                                <td class="p-2">62</td>
-                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">1</td>
-                                <td class="p-2">62</td>
-                                <td class="p-2">1</td>
+                                <td class="p-2">${q3[0].usrpri}</td>
+                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">${q3[0].cpu}</td>
+                                <td class="p-2">${q3[1].usrpri}</td>
+                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">${q3[1].cpu}</td>
+                                <td class="p-2">${q3[2].usrpri}</td>
+                                <td class="p-2">${q3[2].cpu}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1098,9 +1258,10 @@
 
         function fillUnixHint() {
             if (isAnswered) return;
-            // A processz: p_cpu = floor(41/3) = 13; p_usrpri = 60 + floor(13/4) + floor(22/8) = 60 + 3 + 2 = 65
-            document.getElementById('u-q2-ac').value = 13;
-            document.getElementById('u-q2-ap').value = 65;
+            const q = activeQuestions[currentQuestionIndex];
+            if (!q || !q.unixData) return;
+            document.getElementById('u-q2-ac').value = q.unixData.q2[0].cpu;
+            document.getElementById('u-q2-ap').value = q.unixData.q2[0].usrpri;
         }
 
         // ==========================================
@@ -1108,7 +1269,7 @@
         // ==========================================
         function submitAnswer() {
             if (isAnswered) return;
-            const q = currentDeck.questions[currentQuestionIndex];
+            const q = activeQuestions[currentQuestionIndex];
             let earned = 0;
             let isCorrect = false;
             let userSummary = '';
@@ -1154,14 +1315,11 @@
                 renderOrderList();
 
             } else if (q.type === 'unix_table') {
-                // Helyes értékek a 2. kvantumban:
-                // A: p_cpu = floor(41/3) = 13; p_usrpri = 60 + floor(13/4) + 2 = 65
-                // B: p_cpu = floor(12/3) = 4;  p_usrpri = 60 + floor(4/4) + 2 = 63
-                // C: p_cpu = floor(10/3) = 3;  p_usrpri = 60 + floor(3/4) + 2 = 62
+                const { q2 } = q.unixData;
                 const expected = {
-                    'u-q2-ap': 65, 'u-q2-ac': 13,
-                    'u-q2-bp': 63, 'u-q2-bc': 4,
-                    'u-q2-cp': 62, 'u-q2-cc': 3
+                    'u-q2-ap': q2[0].usrpri, 'u-q2-ac': q2[0].cpu,
+                    'u-q2-bp': q2[1].usrpri, 'u-q2-bc': q2[1].cpu,
+                    'u-q2-cp': q2[2].usrpri, 'u-q2-cc': q2[2].cpu
                 };
                 let rightCount = 0;
                 Object.keys(expected).forEach(id => {
@@ -1178,7 +1336,7 @@
                 isCorrect = rightCount === 6;
                 earned = Math.round((rightCount / 6) * q.points);
                 userSummary = `${rightCount} / 6 cella helyes`;
-                correctSummary = 'A: (65, 13) | B: (63, 4) | C: (62, 3)';
+                correctSummary = `A: (${q2[0].usrpri}, ${q2[0].cpu}) | B: (${q2[1].usrpri}, ${q2[1].cpu}) | C: (${q2[2].usrpri}, ${q2[2].cpu})`;
             }
 
             isAnswered = true;
@@ -1214,11 +1372,11 @@
             document.getElementById('btn-submit').classList.add('hidden');
             const nextBtn = document.getElementById('btn-next');
             nextBtn.classList.remove('hidden');
-            nextBtn.textContent = currentQuestionIndex === currentDeck.questions.length - 1 ? 'Eredmények megtekintése 🏆' : 'Következő feladat →';
+            nextBtn.textContent = currentQuestionIndex === activeQuestions.length - 1 ? 'Eredmények megtekintése 🏆' : 'Következő feladat →';
         }
 
         function nextQuestion() {
-            if (currentQuestionIndex < currentDeck.questions.length - 1) {
+            if (currentQuestionIndex < activeQuestions.length - 1) {
                 currentQuestionIndex++;
                 renderQuestion();
             } else {
