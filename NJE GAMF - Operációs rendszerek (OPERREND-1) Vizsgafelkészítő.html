@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="hu" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NJE GAMF – Operációs rendszerek (OPERREND-1) Interaktív Vizsgafelkészítő</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Egyedi görgetősáv */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+    <!-- FELSŐ FEJLÉC -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 text-white font-extrabold flex items-center justify-center shadow-sm text-sm tracking-tight">
+                    NJE
+                </div>
+                <div>
+                    <h1 class="font-bold text-sm sm:text-base leading-tight">OPERREND-1 Vizsgafelkészítő</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">GAMF Informatika Tanszék • Interaktív Kvíz & Ábrák</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button onclick="openCheatsheet()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:hover:bg-amber-900/60 transition flex items-center gap-1.5">
+                    <span>📐</span>
+                    <span>Ábrapuskák</span>
+                </button>
+                <button onclick="toggleDarkMode()" aria-label="Téma váltása" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    <span id="theme-icon">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- FŐ TARTALOM -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- 1. KEZDŐKÉPERNYŐ / PAKLI VÁLASZTÓ -->
+        <section id="home-view" class="fade-in space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-slate-800">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300 mb-3">
+                            2026.01.09-es vizsgasor + B/C változatok
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Válassz vizsgamodult a gyakorláshoz!</h2>
+                        <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base max-w-2xl">
+                            A valódi OPERREND-1 vizsgán a feleletválasztós feladatoknál <strong>minden helyes választ</strong> meg kell jelölni a pontszerzéshez, különben 0 pont jár. Itt pontosan ugyanilyen szigorú pontozással, azonnali magyarázattal és interaktív ábrákkal gyakorolhatsz.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kvíz paklik rácsa -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5" id="deck-grid">
+                <!-- JS tölti fel -->
+            </div>
+        </section>
+
+        <!-- 2. KVÍZ FELÜLET -->
+        <section id="quiz-view" class="hidden fade-in space-y-5">
+            <!-- Felső állapotsáv -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+                <button onclick="goHome()" class="text-sm font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <span>←</span> Vissza a modulokhoz
+                </button>
+                <div class="flex items-center gap-3">
+                    <span id="quiz-deck-badge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"></span>
+                    <span id="quiz-progress-text" class="text-sm font-bold text-indigo-600 dark:text-indigo-400">1 / 10</span>
+                    <span id="quiz-score-badge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300">0 pont</span>
+                </div>
+            </div>
+
+            <!-- Haladási csík -->
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="quiz-progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 10%"></div>
+            </div>
+
+            <!-- Kérdés kártya -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-slate-800 space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="q-type-badge" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"></span>
+                    <span id="q-points-badge" class="text-xs font-semibold text-slate-500 dark:text-slate-400"></span>
+                </div>
+
+                <!-- Kérdés szövege -->
+                <div id="q-title" class="text-lg sm:text-xl font-bold leading-snug"></div>
+
+                <!-- Opcionális kódblokk vagy SVG ábra -->
+                <div id="q-visual" class="hidden"></div>
+
+                <!-- Válaszlehetőségek / Interaktív terület -->
+                <div id="q-options" class="space-y-3"></div>
+
+                <!-- Visszajelzés doboz -->
+                <div id="q-feedback" class="hidden rounded-xl p-4 sm:p-5 border text-sm leading-relaxed"></div>
+
+                <!-- Alsó gombok -->
+                <div class="pt-2 flex items-center justify-end gap-3 border-t border-slate-100 dark:border-slate-800">
+                    <button id="btn-submit" onclick="submitAnswer()" class="w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] transition shadow-sm">
+                        Válasz ellenőrzése
+                    </button>
+                    <button id="btn-next" onclick="nextQuestion()" class="hidden w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 active:scale-[0.99] transition shadow-sm">
+                        Következő feladat →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. EREDMÉNYEK -->
+        <section id="result-view" class="hidden fade-in space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-10 shadow-md border border-slate-200 dark:border-slate-800 text-center">
+                <div id="result-badge" class="inline-flex items-center justify-center w-20 h-20 rounded-full text-4xl mb-4 shadow-inner">🏆</div>
+                <h2 id="result-status-title" class="text-2xl sm:text-3xl font-extrabold mb-2"></h2>
+                <p id="result-subtitle" class="text-slate-600 dark:text-slate-400 max-w-lg mx-auto mb-6"></p>
+
+                <div class="grid grid-cols-3 gap-3 max-w-md mx-auto mb-8">
+                    <div class="p-3 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                        <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Elért pont</div>
+                        <div id="res-points" class="text-lg sm:text-xl font-extrabold mt-1">0 / 0</div>
+                    </div>
+                    <div class="p-3 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                        <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Százalék</div>
+                        <div id="res-percent" class="text-lg sm:text-xl font-extrabold mt-1">0%</div>
+                    </div>
+                    <div class="p-3 sm:p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                        <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Vizsgajegy</div>
+                        <div id="res-grade" class="text-lg sm:text-xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-1">-</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="restartCurrentDeck()" class="px-6 py-3 rounded-xl font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                        🔄 Modul újrakezdése
+                    </button>
+                    <button onclick="goHome()" class="px-6 py-3 rounded-xl font-bold bg-slate-200 text-slate-800 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 transition">
+                        📋 Másik modul választása
+                    </button>
+                </div>
+            </div>
+
+            <!-- Részletes kiértékelés -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-slate-800 space-y-4">
+                <h3 class="text-lg font-bold">Válaszaid részletes áttekintése</h3>
+                <div id="review-list" class="space-y-3"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ÁBRAMAGYARÁZÓ PUSKA MODAL -->
+    <div id="cheatsheet-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="font-extrabold text-lg flex items-center gap-2">
+                    <span>📐</span> OPERREND-1 Vizsgaábrák & Modellek Puskája
+                </h3>
+                <button onclick="closeCheatsheet()" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-6 text-sm">
+                <!-- 1. 6 állapotú modell -->
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                    <h4 class="font-bold text-base text-indigo-600 dark:text-indigo-400">1. A 6 állapotú processz modell (One Suspend State – 31. feladat)</h4>
+                    <p class="text-slate-600 dark:text-slate-300">Az 5 alapállapot kiegészül egyetlen <strong>Suspend</strong> állapottal (amikor a tartósan blokkolt folyamatot a rendszer kilapozza a háttértárra):</p>
+                    <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
+                        <svg viewBox="0 0 680 210" class="w-full min-w-[540px] h-auto font-sans">
+                            <defs>
+                                <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                    <path d="M 0 1 L 10 5 L 0 9 z" fill="#6366f1"/>
+                                </marker>
+                            </defs>
+                            <!-- Állapotok -->
+                            <rect x="15" y="30" width="85" height="38" rx="19" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
+                            <text x="57" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#1e1b4b">New</text>
+
+                            <rect x="175" y="30" width="95" height="38" rx="19" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
+                            <text x="222" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#1e1b4b">Ready</text>
+
+                            <rect x="365" y="30" width="105" height="38" rx="19" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+                            <text x="417" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">Running</text>
+
+                            <rect x="565" y="30" width="90" height="38" rx="19" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+                            <text x="610" y="54" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d">Exit</text>
+
+                            <rect x="365" y="145" width="105" height="38" rx="19" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                            <text x="417" y="169" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f">Blocked</text>
+
+                            <rect x="175" y="145" width="95" height="38" rx="19" fill="#f3e8ff" stroke="#9333ea" stroke-width="2"/>
+                            <text x="222" y="169" text-anchor="middle" font-size="13" font-weight="700" fill="#581c87">Suspend</text>
+
+                            <!-- Nyilak -->
+                            <line x1="100" y1="49" x2="171" y2="49" stroke="#6366f1" stroke-width="2" marker-end="url(#arr)"/>
+                            <text x="135" y="42" text-anchor="middle" font-size="11" fill="#475569">Admit</text>
+
+                            <line x1="270" y1="42" x2="361" y2="42" stroke="#6366f1" stroke-width="2" marker-end="url(#arr)"/>
+                            <text x="317" y="34" text-anchor="middle" font-size="11" fill="#475569">Dispatch</text>
+
+                            <line x1="365" y1="58" x2="274" y2="58" stroke="#6366f1" stroke-width="2" marker-end="url(#arr)"/>
+                            <text x="317" y="73" text-anchor="middle" font-size="11" fill="#475569">Timeout</text>
+
+                            <line x1="470" y1="49" x2="561" y2="49" stroke="#6366f1" stroke-width="2" marker-end="url(#arr)"/>
+                            <text x="515" y="42" text-anchor="middle" font-size="11" fill="#475569">Release</text>
+
+                            <line x1="417" y1="68" x2="417" y2="141" stroke="#6366f1" stroke-width="2" marker-end="url(#arr)"/>
+                            <text x="455" y="108" text-anchor="middle" font-size="11" fill="#475569">Event Wait</text>
+
+                            <line x1="375" y1="148" x2="262" y2="68" stroke="#6366f1" stroke-width="2" marker-end="url(#arr)"/>
+                            <text x="302" y="118" text-anchor="middle" font-size="11" fill="#475569">Event Occurs</text>
+
+                            <line x1="365" y1="164" x2="274" y2="164" stroke="#6366f1" stroke-width="2" marker-end="url(#arr)"/>
+                            <text x="318" y="180" text-anchor="middle" font-size="11" fill="#475569">Suspend</text>
+
+                            <line x1="222" y1="145" x2="222" y2="72" stroke="#6366f1" stroke-width="2" marker-end="url(#arr)"/>
+                            <text x="192" y="108" text-anchor="middle" font-size="11" fill="#475569">Activate</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- 2. 3 állapotú modell és CPU-lázas időszak -->
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                    <h4 class="font-bold text-base text-rose-600 dark:text-rose-400">2. A 3 állapotú modell & „CPU-lázas” időszak (37. feladat)</h4>
+                    <p class="text-slate-600 dark:text-slate-300"><strong>CPU-lázas (CPU-bound) időszakban</strong> a folyamat csak számol, nem vár I/O műveletre. Ezért kizárólag a <strong>Fut ↔ Ready</strong> közötti két nyíl aktív (pirossal kiemelve)!</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                            <span class="font-bold text-rose-600">🔥 CPU-lázas szakasz:</span>
+                            <p class="text-xs mt-1 text-slate-600 dark:text-slate-400">Csak a <code>Fut → Ready</code> (időszelet lejár) és <code>Ready → Fut</code> (ütemezés) átmenetek történnek.</p>
+                        </div>
+                        <div class="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                            <span class="font-bold text-sky-600">💾 I/O-lázas szakasz (B/C vizsgasor):</span>
+                            <p class="text-xs mt-1 text-slate-600 dark:text-slate-400">A külső háromszög nyilai aktívak: <code>Fut → Blokkolt → Ready → Fut</code>.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Fájlrendszerek -->
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                    <h4 class="font-bold text-base text-emerald-600 dark:text-emerald-400">3. FAT vs. UNIX (I-node) partíció felépítése (26. feladat & B/C vizsgasor)</h4>
+                    <div class="space-y-2">
+                        <div>
+                            <div class="text-xs font-bold mb-1">FAT partíció (3 fő rész):</div>
+                            <div class="grid grid-cols-3 text-center text-xs font-bold rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600">
+                                <div class="p-2.5 bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 border-r border-slate-300 dark:border-slate-600">1. Boot record</div>
+                                <div class="p-2.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-900 dark:text-indigo-200 border-r border-slate-300 dark:border-slate-600">2. File Allocation Table</div>
+                                <div class="p-2.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200">3. Fájlok, jegyzékek (Adatterület)</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-xs font-bold mb-1">UNIX I-node fájlrendszer partíció (4 fő rész – B/C vizsgasor):</div>
+                            <div class="grid grid-cols-4 text-center text-xs font-bold rounded-lg overflow-hidden border border-slate-300 dark:border-slate-600">
+                                <div class="p-2.5 bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 border-r border-slate-300 dark:border-slate-600">1. Boot blokk</div>
+                                <div class="p-2.5 bg-rose-100 dark:bg-rose-900/50 text-rose-900 dark:text-rose-200 border-r border-slate-300 dark:border-slate-600">2. Superblock</div>
+                                <div class="p-2.5 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-900 dark:text-indigo-200 border-r border-slate-300 dark:border-slate-600">3. I-node lista</div>
+                                <div class="p-2.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-900 dark:text-emerald-200">4. Adatblokkok</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // ADATBÁZIS: VIZSGA MODULOK ÉS KÉRDÉSEK
+        // ==========================================
+        const decks = [
+            {
+                id: 'diagrams',
+                title: '📐 Vizsgarajzok & Állapotgráfok',
+                subtitle: '3, 6 és 7 állapotú processz modellek, FAT partíció + B/C vizsgasorok ábrái (UNIX I-node, lapozás, RAG holtpont).',
+                badge: 'Kiemelt gyakorló',
+                color: 'from-indigo-500 to-purple-600',
+                questions: [
+                    {
+                        type: 'single',
+                        points: 4,
+                        title: '37. feladat: A 3 állapotú processz modellben melyik állapotátmenetek jellemzőek a „CPU-lázas” időszakban?',
+                        visual: `
+                            <div class="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-xl border border-slate-200 dark:border-slate-700 flex justify-center">
+                                <svg viewBox="0 0 360 220" class="w-full max-w-sm h-auto">
+                                    <defs>
+                                        <marker id="m1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+                                        </marker>
+                                    </defs>
+                                    <circle cx="180" cy="45" r="34" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
+                                    <text x="180" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#1e1b4b">Fut</text>
+
+                                    <circle cx="80" cy="175" r="34" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                                    <text x="80" y="180" text-anchor="middle" font-size="13" font-weight="700" fill="#78350f">Blokkolt</text>
+
+                                    <circle cx="280" cy="175" r="34" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+                                    <text x="280" y="180" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">Ready</text>
+
+                                    <!-- Fut -> Blokkolt -->
+                                    <line x1="155" y1="72" x2="103" y2="144" stroke="#64748b" stroke-width="2" marker-end="url(#m1)"/>
+                                    <!-- Blokkolt -> Ready -->
+                                    <line x1="114" y1="175" x2="242" y2="175" stroke="#64748b" stroke-width="2" marker-end="url(#m1)"/>
+                                    <!-- Fut <-> Ready -->
+                                    <line x1="208" y1="68" x2="263" y2="142" stroke="#e11d48" stroke-width="2.5" marker-end="url(#m1)"/>
+                                    <line x1="248" y1="152" x2="193" y2="78" stroke="#e11d48" stroke-width="2.5" marker-end="url(#m1)"/>
+                                    <circle cx="230" cy="110" r="32" fill="none" stroke="#e11d48" stroke-width="2.5" stroke-dasharray="5,3"/>
+                                </svg>
+                            </div>
+                        `,
+                        options: [
+                            'Kizárólag a Fut ↔ Ready közötti két átmenet (időszelet lejárta és újbóli ütemezés)',
+                            'A Fut → Blokkolt → Ready → Fut külső háromszög nyilai',
+                            'Csak a Blokkolt → Ready átmenet, mert a folyamat I/O-ra vár',
+                            'Kizárólag a Fut → Blokkolt átmenet'
+                        ],
+                        correct: [0],
+                        explanation: 'CPU-lázas (CPU-bound) időszakban a folyamat intenzív számításokat végez, és nem hajt végre I/O műveletet. Emiatt soha nem lép a Blokkolt állapotba, hanem kizárólag a Fut és a Ready állapotok között ingázik (amikor lejár az időszelete, visszakerül Ready-be, majd újra megkapja a CPU-t).'
+                    },
+                    {
+                        type: 'single',
+                        points: 4,
+                        title: 'B/C vizsgasor variáció: Mi történne a 3 állapotú modellben, ha a feladat „I/O-lázas” időszakot kérdezne?',
+                        options: [
+                            'A Fut → Blokkolt → Ready → Fut körfolyamat nyilai lennének jellemzőek',
+                            'Csak a Fut → Ready nyíl lenne aktív',
+                            'A folyamat a Blokkolt és a Suspend állapot között ingázna',
+                            'Nem történne állapotátmenet'
+                        ],
+                        correct: [0],
+                        explanation: 'I/O-lázas időszakban a folyamat rövid számítás (Fut) után azonnal perifériára/eseményre vár (Blokkolt), majd az esemény bekövetkeztekor Ready állapotba kerül, és újra Fut.'
+                    },
+                    {
+                        type: 'order',
+                        points: 3,
+                        title: '26. feladat: Rakd helyes sorrendbe (balról jobbra) a FAT partíció 3 fő részét!',
+                        items: [
+                            'Boot record (rendszerbetöltő szektor)',
+                            'File Allocation Table (FAT tábla)',
+                            'Fájlok, jegyzékek az adatterületen'
+                        ],
+                        explanation: 'A FAT partíció elején található a Boot record (partíciós paraméterek és indítókód), ezt követi a klaszterláncokat nyilvántartó File Allocation Table, végül a tényleges könyvtárakat és fájlokat tároló Adatterület.'
+                    },
+                    {
+                        type: 'order',
+                        points: 3,
+                        title: 'B/C vizsgasor variáció: Rakd sorrendbe a UNIX (I-node alapú) fájlrendszer partíció 4 fő részét!',
+                        items: [
+                            'Boot blokk',
+                            'Superblock (fájlrendszer metaadatai)',
+                            'I-node lista (fájlleíró struktúrák)',
+                            'Adatblokkok'
+                        ],
+                        explanation: 'A klasszikus UNIX partíció felépítése: Boot blokk → Superblock → I-node lista → Adatblokkok.'
+                    },
+                    {
+                        type: 'multi',
+                        points: 6,
+                        title: '31. feladat: A 6 állapotú processz modellben (One Suspend State) melyik állapotátmenetek léteznek valóban? (Többet is jelölj!)',
+                        options: [
+                            'Blocked → Suspend (felirat: Suspend)',
+                            'Suspend → Ready (felirat: Activate)',
+                            'Running → Blocked (felirat: Event Wait)',
+                            'Ready → Suspend (felirat: Suspend)',
+                            'Suspend → Running (felirat: Dispatch)'
+                        ],
+                        correct: [0, 1, 2],
+                        explanation: 'A 6 állapotú modellben csak egyetlen Suspend állapot van, amelybe a Blocked állapotból jutunk (Suspend átmenet), és ahonnan az Activate visz vissza a Ready állapotba. A Ready → Suspend átmenet csak a 7 állapotú (Two Suspend State) modellben jelenik meg (Ready/Suspend állapotba)!'
+                    },
+                    {
+                        type: 'single',
+                        points: 3,
+                        title: '30. feladat & B/C rajz: Mi a fő különbség a 6 állapotú és a 7 állapotú (Two Suspend State) processz modell között?',
+                        options: [
+                            'A 7 állapotú modell különválasztja a lemezre kilapozott folyamatokat: van Ready/Suspend és Blocked/Suspend állapot is',
+                            'A 7 állapotú modellben két külön Running állapot van két processzormaghoz',
+                            'A 7 állapotú modellben nincs Exit állapot',
+                            'A 7 állapotú modellben a New állapotból közvetlenül a Suspend állapotba lép a folyamat'
+                        ],
+                        correct: [0],
+                        explanation: 'A 7 állapotú modell 7 állapota: New, Ready, Running, Blocked, Exit, valamint a két felfüggesztett állapot: Ready/Suspend és Blocked/Suspend. Ha egy Blocked/Suspend folyamat eseménye bekövetkezik, még a háttértáron maradva átkerül Ready/Suspend-be.'
+                    },
+                    {
+                        type: 'single',
+                        points: 3,
+                        title: 'B/C vizsgasor (Memóriakezelés rajz): Hogyan működik a lapozásos (Paging) memóriacím-fordítás?',
+                        options: [
+                            'A logikai cím (p, d) lapszámából (p) a Laptábla megadja a fizikai keretszámot (f), amelyhez hozzáfűzzük az eltolást (d)',
+                            'A logikai cím eltolását (d) osztjuk el a laptábla méretével',
+                            'A laptábla a fizikai címből számolja ki a virtuális lapszámot',
+                            'A lapozás csak szegmensregiszterekkel működik, laptábla nélkül'
+                        ],
+                        correct: [0],
+                        explanation: 'Lapozásnál a CPU által generált logikai cím két részből áll: lapszám (p) és lappal belüli eltolás (d). A p megindexeli a laptáblát, ahonnan kiolvassuk a fizikai keretszámot (f). A fizikai cím így (f, d) lesz.'
+                    },
+                    {
+                        type: 'single',
+                        points: 3,
+                        title: 'B/C vizsgasor (Holtpont ábra): Egy erőforrás-allokációs gráfban (RAG), ahol minden erőforrástípusból 1 példány van, mit jelent, ha a gráfban irányított kör (ciklus) található?',
+                        options: [
+                            'A körben részt vevő folyamatok holtpontban (deadlock) vannak',
+                            'A rendszer optimálisan használja ki az erőforrásokat',
+                            'A folyamatok ütemezése FIFO szerint történik',
+                            'Minden folyamat azonnal befejezi a futását'
+                        ],
+                        correct: [0],
+                        explanation: 'Egypéldányos erőforrástípusok esetén az irányított kör (ciklus) az erőforrás-allokációs gráfban szükséges és elégséges feltétele a holtpontnak.'
+                    }
+                ]
+            },
+            {
+                id: 'mcq_exam',
+                title: '✅ Vizsga Feleletválasztós (1–16. feladatok)',
+                subtitle: 'A 2026.01.09-es feladatsor összes feleletválasztós kérdése, szigorú „minden vagy semmi” pontozással.',
+                badge: '32 pont',
+                color: 'from-blue-600 to-cyan-600',
+                questions: [
+                    {
+                        type: 'multi',
+                        points: 2,
+                        title: '1. A felsorolásból melyek processzor módok? Többet is kiválaszthat!',
+                        options: [
+                            'Visszaállító mód',
+                            'Kernel mód',
+                            'Karakteres mód',
+                            'Grafikus mód',
+                            'Felhasználó mód'
+                        ],
+                        correct: [1, 4],
+                        explanation: 'A modern processzorok hardveres védelmi szintjei a privilegizált Kernel mód (felügyelői mód) és a korlátozott Felhasználó mód (User mode). A többi csak zavaró opció.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '2. Milyen technológiát használt a (Neumann-elvű) számítógépek harmadik generációja (1965–80), és hogyan programozták ezeket a gépeket?',
+                        options: [
+                            'IC-k, multi-programozás, szó orientáltság, memória partícionálás, LISP, Prolog, PL1, C',
+                            'Elektroncsövek, lyukkártyák, gépi nyelvű programozás, nincs oprendszer',
+                            'Large Scale Integration, GUI, MSDOS, UNIX, VMS oprendszerek, OOP technikák',
+                            'Tranzisztorok, karakterorientált kötegelt rendszerek, szószervezés, job fogalom, Fortran nyelv',
+                            'IC-k, memória partícionálás, GUI, Unix, MSDOS, Szerver-kliens modell, Corba'
+                        ],
+                        correct: [0],
+                        explanation: 'A 3. generációt (1965–80) az integrált áramkörök (IC-k), a multiprogramozás, a memóriapartícionálás, valamint a magas szintű nyelvek (PL/1, C, LISP, Prolog) jellemezték.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '3. A következő parancs kiadása esetén mi lesz a $0 és a $* értéke?  Run.sh alma körte szilva',
+                        options: [
+                            'Run.sh, alma körte szilva',
+                            'alma, 4',
+                            'Run.sh, Run.sh alma körte szilva',
+                            'Run.sh, 3',
+                            'alma, alma körte szilva'
+                        ],
+                        correct: [0],
+                        explanation: '$0 mindig magának a futtatott szkriptnek a neve (Run.sh), míg a $* az összes átadott pozícionális paramétert tartalmazza ($0 nélkül): alma körte szilva.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '4. Adja meg, mit csinál a következő változóra érvényes kifejtés: ${valt:-szo}',
+                        options: [
+                            'Ha a valt definiált és nem 0 (üres) sztring, akkor kifejtődik a szo. Különben semmi sem fejtődik ki.',
+                            'Ha a valt definiált és nem 0 (üres) sztring, akkor kifejtődik, különben a szo fejtődik ki.',
+                            'Ha a valt definiált és nem 0 sztring, akkor kifejtődik. Különben kiíródik a szo default sztring.',
+                            'Ha a valt nem definiált, vagy 0 sztring, akkor felveszi a szo-t. Ezután a valt kifejtődik.'
+                        ],
+                        correct: [1],
+                        explanation: 'A ${valt:-szo} helyettesítés visszaadja a valt értékét, ha az létezik és nem üres; ellenkező esetben a szo alapértelmezett értéket adja vissza (de nem írja bele a valt változóba – arra a := szolgál).'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '5. Mi a burok processzben használt visszatérési érték szerepe, mi a konvenció szerinti normális visszatérési érték?',
+                        options: [
+                            'A visszatérési érték minden esetben hibakódot tartalmaz, a normális visszatérési érték az 1, amely C alapú nyelveken is „igaz” feltételnek felel meg',
+                            'Az általános UNIX processznek nincs visszatérési értéke, a program hibakódjait az ERRNO környezeti változóban olvashatjuk',
+                            'A visszatérési értéket a programvezérlésben használhatjuk, a normális visszatérési érték a 0.'
+                        ],
+                        correct: [2],
+                        explanation: 'UNIX/Linux rendszerekben a 0 visszatérési érték jelenti a hibátlan futást (igaz feltétel a shell vezérlési szerkezeteiben), míg bármely 1..255 közötti érték valamilyen hibát jelez.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '6. Melyik az a reguláris kifejezés, ami illeszkedik minden sorra, ami a „klm” részstringgel zárulhat, de amit közvetlenül legalább egy számjegy előz meg?',
+                        options: [
+                            '[:digit:]+(klm)$',
+                            '[0-9]+(klm)*$',
+                            '[:digit:]+[klm]$',
+                            '[[:alpha:]]*klm^',
+                            '[0-9]+klm$'
+                        ],
+                        correct: [4],
+                        explanation: 'A [0-9]+ legalább egy számjegyet jelent, a klm$ pedig azt, hogy a sor végén pontosan a klm sztring áll.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '7. Mit csinál a következő utasítás?  echo alma | grep -c \'^[b]*a[a-z]*a$\'',
+                        options: [
+                            'Kiírja az "1" stringet a kimenetre',
+                            'Kiírja az "alma" stringet a kimenetre',
+                            'Semmit sem ír ki a kimenetre',
+                            'Kiírja a "0" stringet a kimenetre'
+                        ],
+                        correct: [0],
+                        explanation: 'A minta illeszkedik az "alma" szóra: 0 vagy több b betűvel kezdődik (^[b]*), utána van egy "a", majd kisbetűk ([a-z]* = "lm"), és "a"-ra végződik (a$). A grep -c az illeszkedő sorok számát írja ki, ami 1.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '8. Mit csinál a következő utasítás?  test $1 -gt $2',
+                        options: [
+                            '1-et ír a szabványos kimenetre, ha az 1. pozícionális paraméter nagyobb, mint a 2.',
+                            '0 visszatérési értéket generál, ha az 1. pozícionális paraméter nagyobb, mint a 2. pozícionális paraméter',
+                            '0-t ír a szabványos kimenetre, ha az 1. pozícionális paraméter nagyobb, mint a 2.',
+                            '1 visszatérési értéket generál, ha az 1. pozícionális paraméter nagyobb, mint a 2.'
+                        ],
+                        correct: [1],
+                        explanation: 'A test parancs nem ír semmit a szabványos kimenetre, csak a visszatérési értékét ($?) állítja be: igaz feltétel ($1 > $2) esetén 0-ra, hamis esetén 1-re.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '9. Melyik egy processz kilapozható, illetve nem kilapozható része?',
+                        options: [
+                            'Egyik sem lapozható ki',
+                            'PCB nem kilapozható, Process Image kilapozható',
+                            'Mindkettő kilapozható',
+                            'PCB kilapozható, Process Image nem kilapozható'
+                        ],
+                        correct: [1],
+                        explanation: 'A Process Control Block (PCB) a kernel memóriájában marad, hogy az OS akkor is tudja követni a folyamat állapotát és helyét a lemezen, amikor a Process Image (kód, adat, verem) ki van lapozva.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '10. Mi a különbség a szál (thread) és a processz között?',
+                        options: [
+                            'A szálak teljesen külön kontextussal rendelkeznek, viszont processzek esetén a kontextus legnagyobb része közös',
+                            'A szálak esetén a kontextus legnagyobb része közös, viszont a processzek teljesen külön kontextussal rendelkeznek',
+                            'Nincs különbség, ugyanazt értjük rajta'
+                        ],
+                        correct: [1],
+                        explanation: 'Az egy processzen belüli szálak osztoznak a memóriaterületen (kód, globális adatok, megnyitott fájlok), csak saját veremmel és regiszterállapottal rendelkeznek; a processzek viszont elszigetelt memóriaterületen futnak.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '11. Hogyan jellemezhető a Unix osztott memória (Shared Memory) kommunikációs szempontból?',
+                        options: [
+                            'Gyors, közepes információt átvivő, indirekt, többirányú, zéró pufferelt, medence',
+                            'Gyors, kis információt átvivő, indirekt, egyirányú csatorna végtelen pufferkapacitással',
+                            'Gyors, nagy információt átvivő, indirekt, többirányú, zéró pufferelt medence'
+                        ],
+                        correct: [2],
+                        explanation: 'Az osztott memória a leggyorsabb IPC mechanizmus, nagy adatmennyiség átvitelére alkalmas, indirekt (memóriaterületen keresztül), többirányú, zéró pufferelt medence.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '12. Mi a cooperative multitasking?',
+                        options: [
+                            'Együttműködő ütemezés, melyben a folyamatnak magától kell lemondania a CPU-ról',
+                            'Olyan ütemezés, amely csak akkor veszi el a CPU-t, amikor a folyamat befejezte a futását',
+                            'Együttműködő ütemezés, amikor a folyamat elfogadja az ütemező döntéseit, és engedi, hogy bármikor elvegye a rendszer a CPU-t',
+                            'Beavatkozó ütemezés, amikor a folyamat beavatkozik az ütemező működésébe',
+                            'Beavatkozó ütemezés, amikor a folyamatoktól akkor is elveszik a CPU-t, ha nem akar lemondani róla'
+                        ],
+                        correct: [0],
+                        explanation: 'Kooperatív (nem megszakításos) többfeladatos működésnél a futó folyamat mindaddig birtokolja a CPU-t, amíg önként át nem adja a vezérlést vagy I/O-ra nem vár.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '13. Mi a különbség a szimmetrikus és az aszimmetrikus kommunikáció között?',
+                        options: [
+                            'Szimmetrikus kommunikáció esetén fontos, hogy egyformán legyen blokkolós vagy nem blokkolós a küldő és a fogadó. Aszimmetrikus esetben a küldő és a fogadó blokkolás szempontjából eltér.',
+                            'Egyirányú kommunikációt aszimmetrikusnak, többirányút szimmetrikusnak nevezünk',
+                            'Szimmetrikus esetén mind a küldő, mind a fogadó fél blokkol, ha bármelyik nem blokkol, akkor aszimmetrikus.'
+                        ],
+                        correct: [0],
+                        explanation: 'A szinkronizáció szempontjából akkor szimmetrikus a kommunikáció, ha mindkét fél azonos viselkedésű (mindkettő blokkoló, vagy mindkettő nem blokkoló).'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '14. Mi jellemzi a „mutex”-et?',
+                        options: [
+                            'Olyan eszköz, amelynek nem megszakítható műveletekkel tetszőlegesen változtathatjuk az értékét, de ha nulla alá visszük, akkor altatja a folyamatot',
+                            'Olyan eszköz, amely letiltja a kivételek kezelését az adott programterületen, hogy ne történjen taszkváltás',
+                            'Olyan eszköz, amely gondoskodik kölcsönös kizárásról, azaz hogy csak egy processz tartózkodjon a védett programterületen'
+                        ],
+                        correct: [2],
+                        explanation: 'A mutex (Mutual Exclusion) egy bináris zár, amely garantálja, hogy a kritikus szekcióban egy időben legfeljebb egy szál/processz tartózkodjon.'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '15. Milyen gondolati hiba a holtpont (deadlock) tipikus oka?',
+                        options: [
+                            'Hogy engedjük, hogy mindenki ugyanarra az erőforrásra várakozzon',
+                            'Kiolvasunk egy változót és azt feltételezzük, hogy a következő lépésben is ugyanaz az értéke a memóriában, mint amit kiolvastunk',
+                            'Hogy engedjük, hogy egyszerre több erőforrást is lefoglaljanak a folyamatok és feltételezzük, hogy elengedik őket'
+                        ],
+                        correct: [2],
+                        explanation: 'A „fogd és várj” (hold and wait) stratégia tipikus hibája, amikor a folyamatok részlegesen foglalnak le erőforrásokat és továbbiakra várnak anélkül, hogy a meglévőket elengednék.'
+                    },
+                    {
+                        type: 'multi',
+                        points: 2,
+                        title: '16. Milyen algoritmussal kezelhetjük a holtpont problémát egyetlen erőforrástípus esetén? Többet is választhat!',
+                        options: [
+                            'Dijkstra-algoritmus',
+                            'Bankár-algoritmus',
+                            'Coffman-algoritmus'
+                        ],
+                        correct: [0, 1],
+                        explanation: 'A megoldókulcs szerint mind a Dijkstra-algoritmus, mind a Bankár-algoritmus jó válasz (a Coffman-feltételek a holtpont fennállásának 4 feltételét írják le, nem pedig feloldó algoritmust).'
+                    }
+                ]
+            },
+            {
+                id: 'calc_lab',
+                title: '🧮 Számítási Labor (SJF & UNIX Prioritás)',
+                subtitle: 'Interaktív gyakorló a 35. (Shortest Job First ütemezés) és 36. (UNIX p_usrpri / p_cpu táblázat) feladatokhoz.',
+                badge: '6 pont • Interaktív',
+                color: 'from-emerald-600 to-teal-600',
+                questions: [
+                    {
+                        type: 'order',
+                        points: 2,
+                        title: '35. feladat: Állítsd elő a processzek kiszolgálási sorrendjét nem megszakításos Shortest Job First (SJF) ütemezéssel!',
+                        visual: `
+                            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                                <table class="w-full text-sm text-left">
+                                    <thead class="bg-slate-100 dark:bg-slate-800 text-xs uppercase">
+                                        <tr>
+                                            <th class="px-4 py-2.5">Processz</th>
+                                            <th class="px-4 py-2.5">Érkezési idő</th>
+                                            <th class="px-4 py-2.5">Várható CPU idő</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-700 font-mono text-xs sm:text-sm">
+                                        <tr><td class="px-4 py-2 font-bold">A processz</td><td class="px-4 py-2">39</td><td class="px-4 py-2">5</td></tr>
+                                        <tr><td class="px-4 py-2 font-bold">B processz</td><td class="px-4 py-2">31</td><td class="px-4 py-2">9</td></tr>
+                                        <tr><td class="px-4 py-2 font-bold">C processz</td><td class="px-4 py-2">28</td><td class="px-4 py-2">1</td></tr>
+                                        <tr><td class="px-4 py-2 font-bold">D processz</td><td class="px-4 py-2">26</td><td class="px-4 py-2">7</td></tr>
+                                        <tr><td class="px-4 py-2 font-bold">E processz</td><td class="px-4 py-2">35</td><td class="px-4 py-2">6</td></tr>
+                                        <tr><td class="px-4 py-2 font-bold">F processz</td><td class="px-4 py-2">27</td><td class="px-4 py-2">2</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        `,
+                        items: [
+                            'C processz (CPU: 1)',
+                            'F processz (CPU: 2)',
+                            'A processz (CPU: 5)',
+                            'E processz (CPU: 6)',
+                            'D processz (CPU: 7)',
+                            'B processz (CPU: 9)'
+                        ],
+                        explanation: 'A megoldókulcs szerinti kiszolgálási sorrend (a várható CPU-idők növekvő sorrendjében): C (1) → F (2) → A (5) → E (6) → D (7) → B (9), azaz CFAEDB.'
+                    },
+                    {
+                        type: 'unix_table',
+                        points: 4,
+                        title: '36. feladat: Töltsd ki a UNIX prioritás-számítási táblázat hiányzó értékeit!',
+                        visual: `
+                            <div class="bg-slate-100 dark:bg-slate-800 p-4 rounded-xl font-mono text-xs sm:text-sm space-y-1 border border-slate-200 dark:border-slate-700">
+                                <div>• <strong>p_cpu</strong> = floor(p_cpu / const1)</div>
+                                <div>• <strong>p_usrpri</strong> = PUSER + floor(p_cpu / const2) + floor(p_nice / const3)</div>
+                                <div>• Konstansok: <span class="text-indigo-600 dark:text-indigo-400 font-bold">const1 = 3, const2 = 4, const3 = 8, PUSER = 60, p_nice = 22</span></div>
+                                <div class="text-xs text-slate-500 dark:text-slate-400 pt-1">Megjegyzés: Minden osztásnál az alsó egészrészt (lefelé kerekítést) kell használni!</div>
+                            </div>
+                        `,
+                        explanation: 'Minden sorban először elosztjuk az előző p_cpu értéket const1-gyel (3-mal, alsó egészrész), majd kiszámoljuk az új p_usrpri-t: 60 + floor(új_p_cpu / 4) + floor(22 / 8), ahol floor(22 / 8) = 2.'
+                    }
+                ]
+            },
+            {
+                id: 'bash_theory',
+                title: '💻 Bash & Rendszerelmélet (17–34. feladatok)',
+                subtitle: 'Kifejtős és hibakereső feladatok vizsgaszerű kérdésekké alakítva (Bash ciklus hibái, grep, C free, Kritikus Szekció).',
+                badge: 'Elmélet + Kód',
+                color: 'from-amber-500 to-orange-600',
+                questions: [
+                    {
+                        type: 'multi',
+                        points: 3,
+                        title: '22. feladat: Melyik 3 szintaktikai hiba található a következő BASH ciklusban?  for i in \'ls\'; then $i=`cut -f1 -d\'_\'`; done',
+                        options: [
+                            'A \'ls\' körül sima aposztróf helyett fordított aposztrófot (`ls`) kell használni a parancshelyettesítéshez',
+                            'A „then” kulcsszó helyett „do” kell a ciklusmag indításához',
+                            'Értékadáskor a változó neve elé nem szabad $ jelet tenni ($i=... helyett i=...)',
+                            'A „done” helyett „fi” kulcsszóval kell lezárni a for ciklust'
+                        ],
+                        correct: [0, 1, 2],
+                        explanation: 'A helyes BASH ciklus: for i in `ls`; do i=`cut -f1 -d\'_\'`; done. A 3 hiba: \'ls\' → `ls`, then → do, $i= → i=.'
+                    },
+                    {
+                        type: 'single',
+                        points: 3,
+                        title: '24. feladat: Mit ad vissza visszatérési értékként a grep \'hallgatok\' /etc/passwd parancs, ha NINCS találat a fájlban?',
+                        options: [
+                            '0-t, mert a parancs hiba nélkül lefutott',
+                            '1-et, ha nincs találat (0-t ha van találat, és 2-t ha nem létezik a fájl)',
+                            '-1-et ír a szabványos kimenetre',
+                            '2-t minden esetben'
+                        ],
+                        correct: [1],
+                        explanation: 'A grep visszatérési értékei: 0 = van legalább egy találat; 1 = nincs találat; 2 = hiba történt (pl. nem létezik a fájl).'
+                    },
+                    {
+                        type: 'single',
+                        points: 1,
+                        title: '33. feladat: Melyik C szabványos könyvtári függvénnyel szabadíthatunk fel dinamikusan lefoglalt memóriát?',
+                        options: [
+                            'delete()',
+                            'free()',
+                            'release()',
+                            'dealloc()'
+                        ],
+                        correct: [1],
+                        explanation: 'C nyelven a malloc() / calloc() / realloc() által lefoglalt dinamikus memóriát a free() függvénnyel szabadítjuk fel.'
+                    },
+                    {
+                        type: 'multi',
+                        points: 4,
+                        title: '34. feladat: Melyek a Kritikus Szekció (CS) kezelésének 4 alapvető követelményei? (Jelöld meg mind a 4-et!)',
+                        options: [
+                            'Egyszerre legfeljebb egy processz tartózkodhat a saját kritikus szekciójában (kölcsönös kizárás)',
+                            'Nem tehető előfeltétel a processzek sebességére és számára vonatkozóan',
+                            'Kritikus szekción kívül futó processz nem blokkolhat egyetlen más processzt sem',
+                            'Egyetlen processznek sem kell örökké várnia a kritikus szekcióba való belépésre (nincs kiéheztetés)',
+                            'A kritikus szekcióban mindig ki kell kapcsolni a hardveres megszakításokat'
+                        ],
+                        correct: [0, 1, 2, 3],
+                        explanation: 'A Dijkstra által megfogalmazott 4 feltétel: 1. Kölcsönös kizárás, 2. Sebesség- és számbeli függetlenség, 3. Haladás (külső processz nem blokkolhat), 4. Korlátozott várakozás.'
+                    },
+                    {
+                        type: 'multi',
+                        points: 3,
+                        title: '23. feladat: Mit tartalmaznak a $?, $TERM és $PATH shell változók?',
+                        options: [
+                            '$? : Az utoljára végrehajtott parancs visszatérési értékét',
+                            '$TERM : Az aktuális terminál típusát',
+                            '$PATH : A végrehajtható parancsok keresési útvonallistáját',
+                            '$? : Az aktuális processz azonosítóját (PID)'
+                        ],
+                        correct: [0, 1, 2],
+                        explanation: '$? az utolsó parancs kilépési kódja, $TERM a terminál emuláció típusa (pl. xterm-256color), $PATH pedig a kettősponttal elválasztott könyvtárlista, ahol a shell a parancsokat keresi (a PID-et a $$ tartalmazza).'
+                    },
+                    {
+                        type: 'single',
+                        points: 2,
+                        title: '27. feladat: Mire szolgál Linux rendszerekben az /etc/fstab fájl?',
+                        options: [
+                            'A rendszerben lévő felhasználók titkosított jelszavait tárolja',
+                            'A fájlrendszerbe csatolható eszközök (partíciók) és csatolási pontjaik alapértelmezett paramétereit tárolja',
+                            'A kernel betöltéskor használt hálózati tűzfalszabályokat rögzíti',
+                            'A futó folyamatok prioritási táblázatát tartalmazza'
+                        ],
+                        correct: [1],
+                        explanation: 'Az /etc/fstab (File Systems Table) rögzíti a partíciók, csatolási pontok (mount point), fájlrendszertípusok és opciók listáját, így induláskor automatikusan vagy rövid mount paranccsal felcsatolhatók.'
+                    }
+                ]
+            }
+        ];
+
+        // ==========================================
+        // ÁLLAPOTVÁLTOZÓK
+        // ==========================================
+        let currentDeck = null;
+        let currentQuestionIndex = 0;
+        let totalScore = 0;
+        let maxPossibleScore = 0;
+        let userAnswersHistory = [];
+        let selectedOptions = new Set();
+        let currentOrderItems = [];
+        let isAnswered = false;
+
+        // ==========================================
+        // INICIALIZÁLÁS ÉS TÉMA
+        // ==========================================
+        function initApp() {
+            // Rendszertéma figyelése
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+                updateThemeIcon();
+            }
+            renderDeckGrid();
+        }
+
+        function toggleDarkMode() {
+            document.documentElement.classList.toggle('dark');
+            updateThemeIcon();
+        }
+
+        function updateThemeIcon() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const icon = document.getElementById('theme-icon');
+            if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+        }
+
+        function openCheatsheet() {
+            document.getElementById('cheatsheet-modal').classList.remove('hidden');
+        }
+
+        function closeCheatsheet() {
+            document.getElementById('cheatsheet-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // KEZDŐKÉPERNYŐ RENDERELÉSE
+        // ==========================================
+        function renderDeckGrid() {
+            const grid = document.getElementById('deck-grid');
+            if (!grid) return;
+
+            grid.innerHTML = decks.map(deck => {
+                const totalPts = deck.questions.reduce((acc, q) => acc + q.points, 0);
+                return `
+                    <div onclick="startDeck('${deck.id}')" class="group cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm hover:shadow-md border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500 transition-all flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-gradient-to-r ${deck.color} text-white shadow-xs">
+                                    ${deck.badge}
+                                </span>
+                                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                    ${deck.questions.length} feladat • ${totalPts} pont
+                                </span>
+                            </div>
+                            <h3 class="text-lg font-extrabold group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors mb-2">
+                                ${deck.title}
+                            </h3>
+                            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                                ${deck.subtitle}
+                            </p>
+                        </div>
+                        <div class="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-sm font-bold text-indigo-600 dark:text-indigo-400">
+                            <span>Gyakorlás indítása</span>
+                            <span class="group-hover:translate-x-1 transition-transform">→</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function goHome() {
+            document.getElementById('quiz-view').classList.add('hidden');
+            document.getElementById('result-view').classList.add('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // KVÍZ INDÍTÁSA ÉS KÉRDÉS MEGJELENÍTÉSE
+        // ==========================================
+        function startDeck(deckId) {
+            currentDeck = decks.find(d => d.id === deckId);
+            if (!currentDeck) return;
+
+            currentQuestionIndex = 0;
+            totalScore = 0;
+            maxPossibleScore = currentDeck.questions.reduce((sum, q) => sum + q.points, 0);
+            userAnswersHistory = [];
+
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('result-view').classList.add('hidden');
+            document.getElementById('quiz-view').classList.remove('hidden');
+
+            document.getElementById('quiz-deck-badge').textContent = currentDeck.title;
+            renderQuestion();
+        }
+
+        function restartCurrentDeck() {
+            if (currentDeck) startDeck(currentDeck.id);
+        }
+
+        function renderQuestion() {
+            isAnswered = false;
+            selectedOptions.clear();
+
+            const q = currentDeck.questions[currentQuestionIndex];
+            const totalQ = currentDeck.questions.length;
+
+            // Állapotsáv frissítése
+            document.getElementById('quiz-progress-text').textContent = `${currentQuestionIndex + 1} / ${totalQ}`;
+            document.getElementById('quiz-score-badge').textContent = `${totalScore} pont`;
+            document.getElementById('quiz-progress-bar').style.width = `${((currentQuestionIndex + 1) / totalQ) * 100}%`;
+
+            // Típus címke
+            const typeMap = {
+                single: 'Egyválasztós feladat',
+                multi: 'Többválasztós feladat (minden jó válasz kell!)',
+                order: 'Sorbarendezős feladat',
+                unix_table: 'Interaktív számítási táblázat'
+            };
+            document.getElementById('q-type-badge').textContent = typeMap[q.type] || 'Feladat';
+            document.getElementById('q-points-badge').textContent = `${q.points} pont`;
+            document.getElementById('q-title').textContent = q.title;
+
+            // Vizuális elem (SVG vagy táblázat)
+            const visualEl = document.getElementById('q-visual');
+            if (q.visual) {
+                visualEl.innerHTML = q.visual;
+                visualEl.classList.remove('hidden');
+            } else {
+                visualEl.innerHTML = '';
+                visualEl.classList.add('hidden');
+            }
+
+            // Visszajelzés elrejtése, gombok visszaállítása
+            const fb = document.getElementById('q-feedback');
+            fb.classList.add('hidden');
+            fb.innerHTML = '';
+            document.getElementById('btn-submit').classList.remove('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+
+            // Opciók renderelése típus szerint
+            const optionsContainer = document.getElementById('q-options');
+            optionsContainer.innerHTML = '';
+
+            if (q.type === 'single' || q.type === 'multi') {
+                q.options.forEach((optText, idx) => {
+                    const letter = String.fromCharCode(97 + idx) + ',';
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.id = `opt-btn-${idx}`;
+                    btn.onclick = () => toggleOption(idx, q.type);
+                    btn.className = 'w-full text-left p-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-slate-50/60 dark:bg-slate-800/50 transition flex items-start gap-3';
+                    btn.innerHTML = `
+                        <span id="opt-ind-${idx}" class="w-6 h-6 rounded-${q.type === 'single' ? 'full' : 'md'} border-2 border-slate-400 dark:border-slate-500 flex-shrink-0 flex items-center justify-center text-xs font-bold mt-0.5">
+                            ${letter}
+                        </span>
+                        <span class="text-sm sm:text-base font-medium leading-snug">${optText}</span>
+                    `;
+                    optionsContainer.appendChild(btn);
+                });
+            } else if (q.type === 'order') {
+                // Véletlenszerű keverés induláskor
+                currentOrderItems = [...q.items].sort(() => Math.random() - 0.5);
+                renderOrderList();
+            } else if (q.type === 'unix_table') {
+                renderUnixTableInput(optionsContainer);
+            }
+        }
+
+        function toggleOption(idx, type) {
+            if (isAnswered) return;
+
+            if (type === 'single') {
+                selectedOptions.clear();
+                selectedOptions.add(idx);
+            } else {
+                if (selectedOptions.has(idx)) {
+                    selectedOptions.delete(idx);
+                } else {
+                    selectedOptions.add(idx);
+                }
+            }
+
+            const q = currentDeck.questions[currentQuestionIndex];
+            q.options.forEach((_, i) => {
+                const btn = document.getElementById(`opt-btn-${i}`);
+                const ind = document.getElementById(`opt-ind-${i}`);
+                if (selectedOptions.has(i)) {
+                    btn.className = 'w-full text-left p-4 rounded-xl border-2 border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 dark:border-indigo-500 transition flex items-start gap-3 shadow-xs';
+                    ind.className = `w-6 h-6 rounded-${type === 'single' ? 'full' : 'md'} bg-indigo-600 text-white flex-shrink-0 flex items-center justify-center text-xs font-bold mt-0.5`;
+                } else {
+                    btn.className = 'w-full text-left p-4 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 bg-slate-50/60 dark:bg-slate-800/50 transition flex items-start gap-3';
+                    ind.className = `w-6 h-6 rounded-${type === 'single' ? 'full' : 'md'} border-2 border-slate-400 dark:border-slate-500 flex-shrink-0 flex items-center justify-center text-xs font-bold mt-0.5`;
+                }
+            });
+        }
+
+        // Sorbarendező lista renderelése
+        function renderOrderList() {
+            const container = document.getElementById('q-options');
+            container.innerHTML = `
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Használd a ▲ / ▼ gombokat a helyes sorrend beállításához (felülről lefelé):</p>
+                <div class="space-y-2">
+                    ${currentOrderItems.map((item, idx) => `
+                        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                            <div class="flex items-center gap-3">
+                                <span class="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center">
+                                    ${idx + 1}.
+                                </span>
+                                <span class="font-medium text-sm sm:text-base">${item}</span>
+                            </div>
+                            ${!isAnswered ? `
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="moveOrderItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="p-2 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 disabled:opacity-30 hover:bg-slate-100 text-xs font-bold">▲</button>
+                                    <button type="button" onclick="moveOrderItem(${idx}, 1)" ${idx === currentOrderItems.length - 1 ? 'disabled' : ''} class="p-2 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 disabled:opacity-30 hover:bg-slate-100 text-xs font-bold">▼</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function moveOrderItem(index, dir) {
+            if (isAnswered) return;
+            const target = index + dir;
+            if (target < 0 || target >= currentOrderItems.length) return;
+            const temp = currentOrderItems[index];
+            currentOrderItems[index] = currentOrderItems[target];
+            currentOrderItems[target] = temp;
+            renderOrderList();
+        }
+
+        // UNIX prioritás táblázat (36. feladat pontos számítása)
+        function renderUnixTableInput(container) {
+            container.innerHTML = `
+                <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                    <table class="w-full text-xs sm:text-sm text-center font-mono">
+                        <thead class="bg-slate-100 dark:bg-slate-800">
+                            <tr>
+                                <th class="p-2.5 border-r border-slate-200 dark:border-slate-700" rowspan="2">Quantum</th>
+                                <th class="p-2 border-r border-slate-200 dark:border-slate-700 text-indigo-600 dark:text-indigo-400" colspan="2">A processz</th>
+                                <th class="p-2 border-r border-slate-200 dark:border-slate-700 text-emerald-600 dark:text-emerald-400" colspan="2">B processz</th>
+                                <th class="p-2 text-amber-600 dark:text-amber-400" colspan="2">C processz</th>
+                            </tr>
+                            <tr class="border-t border-slate-200 dark:border-slate-700">
+                                <th class="p-2">p_usrpri</th>
+                                <th class="p-2 border-r border-slate-200 dark:border-slate-700">p_cpu</th>
+                                <th class="p-2">p_usrpri</th>
+                                <th class="p-2 border-r border-slate-200 dark:border-slate-700">p_cpu</th>
+                                <th class="p-2">p_usrpri</th>
+                                <th class="p-2">p_cpu</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
+                            <tr class="bg-slate-50/70 dark:bg-slate-800/30">
+                                <td class="p-2.5 font-bold border-r border-slate-200 dark:border-slate-700">1</td>
+                                <td class="p-2">72</td>
+                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">41</td>
+                                <td class="p-2">65</td>
+                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">12</td>
+                                <td class="p-2">64</td>
+                                <td class="p-2">10</td>
+                            </tr>
+                            <tr>
+                                <td class="p-2.5 font-bold border-r border-slate-200 dark:border-slate-700">2</td>
+                                <td class="p-2"><input id="u-q2-ap" type="number" class="w-16 p-1.5 text-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold" placeholder="?"></td>
+                                <td class="p-2 border-r border-slate-200 dark:border-slate-700"><input id="u-q2-ac" type="number" class="w-16 p-1.5 text-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold" placeholder="?"></td>
+                                <td class="p-2"><input id="u-q2-bp" type="number" class="w-16 p-1.5 text-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold" placeholder="?"></td>
+                                <td class="p-2 border-r border-slate-200 dark:border-slate-700"><input id="u-q2-bc" type="number" class="w-16 p-1.5 text-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold" placeholder="?"></td>
+                                <td class="p-2"><input id="u-q2-cp" type="number" class="w-16 p-1.5 text-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold" placeholder="?"></td>
+                                <td class="p-2"><input id="u-q2-cc" type="number" class="w-16 p-1.5 text-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-bold" placeholder="?"></td>
+                            </tr>
+                            <tr class="bg-slate-50/70 dark:bg-slate-800/30">
+                                <td class="p-2.5 font-bold border-r border-slate-200 dark:border-slate-700">3</td>
+                                <td class="p-2">63</td>
+                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">4</td>
+                                <td class="p-2">62</td>
+                                <td class="p-2 border-r border-slate-200 dark:border-slate-700">1</td>
+                                <td class="p-2">62</td>
+                                <td class="p-2">1</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-2 flex justify-end">
+                    <button type="button" onclick="fillUnixHint()" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                        💡 Segítség: A processz kiszámítása
+                    </button>
+                </div>
+            `;
+        }
+
+        function fillUnixHint() {
+            if (isAnswered) return;
+            // A processz: p_cpu = floor(41/3) = 13; p_usrpri = 60 + floor(13/4) + floor(22/8) = 60 + 3 + 2 = 65
+            document.getElementById('u-q2-ac').value = 13;
+            document.getElementById('u-q2-ap').value = 65;
+        }
+
+        // ==========================================
+        // VÁLASZ ELLENŐRZÉSE
+        // ==========================================
+        function submitAnswer() {
+            if (isAnswered) return;
+            const q = currentDeck.questions[currentQuestionIndex];
+            let earned = 0;
+            let isCorrect = false;
+            let userSummary = '';
+            let correctSummary = '';
+
+            if (q.type === 'single' || q.type === 'multi') {
+                if (selectedOptions.size === 0) {
+                    const fb = document.getElementById('q-feedback');
+                    fb.className = 'rounded-xl p-4 border border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:border-amber-800 dark:text-amber-200 text-sm';
+                    fb.textContent = '⚠️ Kérlek válassz ki legalább egy opciót az ellenőrzés előtt!';
+                    fb.classList.remove('hidden');
+                    return;
+                }
+
+                const chosenArr = Array.from(selectedOptions).sort((a, b) => a - b);
+                const correctArr = [...q.correct].sort((a, b) => a - b);
+
+                isCorrect = chosenArr.length === correctArr.length && chosenArr.every((v, i) => v === correctArr[i]);
+                earned = isCorrect ? q.points : 0;
+
+                userSummary = chosenArr.map(i => q.options[i]).join(' | ');
+                correctSummary = correctArr.map(i => q.options[i]).join(' | ');
+
+                // Gombok színezése
+                q.options.forEach((_, idx) => {
+                    const btn = document.getElementById(`opt-btn-${idx}`);
+                    const isRight = correctArr.includes(idx);
+                    const isPicked = chosenArr.includes(idx);
+
+                    if (isRight) {
+                        btn.className = 'w-full text-left p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-950 dark:text-emerald-100 flex items-start gap-3';
+                    } else if (isPicked && !isRight) {
+                        btn.className = 'w-full text-left p-4 rounded-xl border-2 border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-rose-950 dark:text-rose-100 flex items-start gap-3';
+                    }
+                });
+
+            } else if (q.type === 'order') {
+                isCorrect = currentOrderItems.every((item, idx) => item === q.items[idx]);
+                earned = isCorrect ? q.points : 0;
+                userSummary = currentOrderItems.join(' → ');
+                correctSummary = q.items.join(' → ');
+                isAnswered = true;
+                renderOrderList();
+
+            } else if (q.type === 'unix_table') {
+                // Helyes értékek a 2. kvantumban:
+                // A: p_cpu = floor(41/3) = 13; p_usrpri = 60 + floor(13/4) + 2 = 65
+                // B: p_cpu = floor(12/3) = 4;  p_usrpri = 60 + floor(4/4) + 2 = 63
+                // C: p_cpu = floor(10/3) = 3;  p_usrpri = 60 + floor(3/4) + 2 = 62
+                const expected = {
+                    'u-q2-ap': 65, 'u-q2-ac': 13,
+                    'u-q2-bp': 63, 'u-q2-bc': 4,
+                    'u-q2-cp': 62, 'u-q2-cc': 3
+                };
+                let rightCount = 0;
+                Object.keys(expected).forEach(id => {
+                    const el = document.getElementById(id);
+                    const val = parseInt(el.value, 10);
+                    el.disabled = true;
+                    if (val === expected[id]) {
+                        rightCount++;
+                        el.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950');
+                    } else {
+                        el.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950');
+                    }
+                });
+                isCorrect = rightCount === 6;
+                earned = Math.round((rightCount / 6) * q.points);
+                userSummary = `${rightCount} / 6 cella helyes`;
+                correctSummary = 'A: (65, 13) | B: (63, 4) | C: (62, 3)';
+            }
+
+            isAnswered = true;
+            totalScore += earned;
+            document.getElementById('quiz-score-badge').textContent = `${totalScore} pont`;
+
+            userAnswersHistory.push({
+                question: q,
+                isCorrect,
+                earned,
+                userSummary,
+                correctSummary
+            });
+
+            // Visszajelzés megjelenítése
+            const fb = document.getElementById('q-feedback');
+            fb.classList.remove('hidden');
+            if (isCorrect) {
+                fb.className = 'rounded-xl p-4 sm:p-5 border border-emerald-300 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-100 text-sm leading-relaxed';
+                fb.innerHTML = `
+                    <div class="font-bold text-base text-emerald-700 dark:text-emerald-400 mb-1">✅ Tökéletes válasz! (+${earned} pont)</div>
+                    <p>${q.explanation}</p>
+                `;
+            } else {
+                fb.className = 'rounded-xl p-4 sm:p-5 border border-rose-300 bg-rose-50 text-rose-950 dark:bg-rose-950/40 dark:border-rose-800 dark:text-rose-100 text-sm leading-relaxed';
+                fb.innerHTML = `
+                    <div class="font-bold text-base text-rose-700 dark:text-rose-400 mb-1">❌ Hibás vagy hiányos válasz (${earned} / ${q.points} pont)</div>
+                    <div class="mb-2 text-xs font-semibold">Helyes megoldás: <span class="underline">${correctSummary}</span></div>
+                    <p>${q.explanation}</p>
+                `;
+            }
+
+            document.getElementById('btn-submit').classList.add('hidden');
+            const nextBtn = document.getElementById('btn-next');
+            nextBtn.classList.remove('hidden');
+            nextBtn.textContent = currentQuestionIndex === currentDeck.questions.length - 1 ? 'Eredmények megtekintése 🏆' : 'Következő feladat →';
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < currentDeck.questions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // ==========================================
+        // VÉGEREDMÉNY ÉS KIÉRTÉKELÉS
+        // ==========================================
+        function showResults() {
+            const quizView = document.getElementById('quiz-view');
+            const resultView = document.getElementById('result-view');
+            if (quizView) quizView.classList.add('hidden');
+            if (resultView) resultView.classList.remove('hidden');
+
+            const percent = maxPossibleScore > 0 ? Math.round((totalScore / maxPossibleScore) * 100) : 0;
+            const passed = percent >= 50;
+
+            const badge = document.getElementById('result-badge');
+            const title = document.getElementById('result-status-title');
+            const sub = document.getElementById('result-subtitle');
+            const gradeEl = document.getElementById('res-grade');
+            const pointsEl = document.getElementById('res-points');
+            const percentEl = document.getElementById('res-percent');
+
+            if (pointsEl) pointsEl.textContent = `${totalScore} / ${maxPossibleScore}`;
+            if (percentEl) percentEl.textContent = `${percent}%`;
+
+            if (passed) {
+                if (badge) {
+                    badge.textContent = '🏆';
+                    badge.className = 'inline-flex items-center justify-center w-20 h-20 rounded-full text-4xl mb-4 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600';
+                }
+                if (title) {
+                    title.textContent = 'Sikeres próbavizsga!';
+                    title.className = 'text-2xl sm:text-3xl font-extrabold mb-2 text-emerald-600 dark:text-emerald-400';
+                }
+                if (sub) {
+                    sub.textContent = 'Gratulálok! Elérted az 50%-os minimum ponthatárt, amely a valódi OPERREND-1 vizsga teljesítéséhez szükséges.';
+                }
+            } else {
+                if (badge) {
+                    badge.textContent = '📚';
+                    badge.className = 'inline-flex items-center justify-center w-20 h-20 rounded-full text-4xl mb-4 bg-rose-100 dark:bg-rose-900/50 text-rose-600';
+                }
+                if (title) {
+                    title.textContent = 'Még gyakorolni kell (50% alatt)';
+                    title.className = 'text-2xl sm:text-3xl font-extrabold mb-2 text-rose-600 dark:text-rose-400';
+                }
+                if (sub) {
+                    sub.textContent = 'Sajnos nem érted el az 50%-os határt. Nézd át a hibás válaszok magyarázatát lentebb, és próbáld újra!';
+                }
+            }
+
+            let gradeText = 'Elégtelen (1)';
+            if (percent >= 88) gradeText = 'Jeles (5)';
+            else if (percent >= 75) gradeText = 'Jó (4)';
+            else if (percent >= 62) gradeText = 'Közepes (3)';
+            else if (percent >= 50) gradeText = 'Elégséges (2)';
+            if (gradeEl) gradeEl.textContent = gradeText;
+
+            const reviewList = document.getElementById('review-list');
+            if (reviewList) {
+                reviewList.innerHTML = userAnswersHistory.map((item, idx) => `
+                    <div class="p-4 rounded-xl border ${item.isCorrect ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-emerald-950/20' : 'border-rose-200 bg-rose-50/40 dark:border-rose-900/60 dark:bg-rose-950/20'}">
+                        <div class="flex items-start justify-between gap-2 mb-1">
+                            <span class="font-bold text-sm">${idx + 1}. ${item.question.title}</span>
+                            <span class="text-xs font-extrabold px-2 py-0.5 rounded-md ${item.isCorrect ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-300'} flex-shrink-0">
+                                ${item.earned} / ${item.question.points} pont
+                            </span>
+                        </div>
+                        <div class="text-xs text-slate-600 dark:text-slate-400">
+                            <strong>Te válaszod:</strong> ${item.userSummary}
+                        </div>
+                        ${!item.isCorrect ? `<div class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5"><strong>Helyes válasz:</strong> ${item.correctSummary}</div>` : ''}
+                        <div class="text-xs text-slate-700 dark:text-slate-300 bg-white/70 dark:bg-slate-800/70 p-2.5 rounded-lg mt-2">
+                            <strong>Magyarázat:</strong> ${item.question.explanation}
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
